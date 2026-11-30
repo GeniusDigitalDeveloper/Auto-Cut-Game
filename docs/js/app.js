@@ -216,6 +216,14 @@ $('#startBtn').addEventListener('click', async () => {
   await getOutDir(true);
   if (!HAS_WEBCODECS) return say(msg, 'Guna Chrome atau Edge terbaru.', 'err');
   if (!FILES.length) return say(msg, 'Pilih rakaman dulu.', 'err');
+  const prof = S.profiles[$('#profileSel').value];
+  if (prof && !prof.calibrated) {
+    say(msg, 'Profil ini belum ditala. Tala kotak "K/D/A saya" dulu supaya hanya kill hero ustaz yang diambil.', 'err');
+    document.querySelector('[data-tab=check]').click();
+    $('#calProfile').value = $('#profileSel').value; $('#calProfile').dispatchEvent(new Event('change'));
+    $('#calGuide').hidden = false;
+    return;
+  }
   Object.assign(S, makerOptions()); saveSettings();
   for (const f of FILES) {
     const job = {
@@ -268,7 +276,7 @@ async function runJob(job) {
       (p, m) => setJob(job, { progress: p, message: m }), signal);
     const { games, kdaOk } = buildGames(scan);
     const clips = o.make_short_kills ? buildClips(games, o.clip, info.duration) : [];
-    if (!kdaOk) job.warnings.push('Kawasan K/D/A tak terbaca: semua pengumuman kill dianggap milik ustaz. Tala kotak K/D/A di tab Check.');
+    if (!kdaOk) job.warnings.push('K/D/A hero ustaz tak terbaca, jadi tiada kill dikira (supaya kill hero lain tak terambil). Tala kotak "K/D/A saya" di tab Check, kemudian potong semula.');
     if (!profile.calibrated) job.warnings.push(`Profil '${job.profile}' belum ditala (guna kedudukan default).`);
     job.games = games.map(g => ({ index: g.index, start: g.start, end: g.end, result: g.result, kills: g.kills.length }));
 

@@ -21,6 +21,9 @@ test('padanan OCR tahan typo', () => {
   assert.equal(matchResult('DEFEATT'), 'DEFEAT');
   assert.equal(parseKills('5/2/7'), 5);
   assert.equal(parseKills('ab'), null);
+  assert.equal(parseKills('12'), null);        // skor pasukan, bukan K/D/A
+  assert.equal(parseKills('05:32'), null);     // jam game
+  assert.equal(parseKills('3 1 5'), 3);        // K D A tanpa garis miring
 });
 
 test('K/D/A: buang salah baca dan kesan reset', () => {
@@ -58,4 +61,10 @@ test('tapis jenis klip', () => {
 test('masa rakaman dari nama fail OBS', () => {
   const d = recordingStart('2026-11-09 19-06-43.mkv', 0, 100);
   assert.equal(stamp(d, 65), '2026-11-09 19-07-48');
+});
+
+test('K/D/A tak terbaca: tiada kill dikira (jangan ambil kill hero lain)', () => {
+  const { games, kdaOk } = buildGames({ duration: 60, kdaReads: [], banners: [[10, 'DOUBLE KILL'], [30, 'SAVAGE']], results: [] });
+  assert.equal(kdaOk, false);
+  assert.equal(games.reduce((n, g) => n + g.kills.length, 0), 0);
 });

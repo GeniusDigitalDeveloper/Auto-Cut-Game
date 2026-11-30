@@ -69,12 +69,13 @@ export function matchResult(text) {
   return null;
 }
 
-// Bilangan kill sendiri daripada kawasan K/D/A (nombor pertama).
+// Bilangan kill SENDIRI daripada kawasan K/D/A peribadi (nombor pertama daripada K/D/A).
+// Mesti ada 3 nombor (K, D, A) supaya skor pasukan ("12  9") atau jam ("05:32") ditolak.
 export function parseKills(text) {
   const s = String(text || '').replace(/[Oo]/g, '0').replace(/[lI|]/g, '1');
-  const m = s.match(/\d{1,2}/);
-  if (!m) return null;
-  const k = parseInt(m[0], 10);
+  const nums = s.match(/\d{1,2}/g) || [];
+  if (nums.length < 3) return null;
+  const k = parseInt(nums[0], 10);
   return k >= 0 && k <= 60 ? k : null;
 }
 
@@ -136,8 +137,10 @@ export function buildGames(scan) {
       used.add(i);
     }
   } else {
+    // K/D/A ustaz tak terbaca: tak boleh pastikan kill milik hero ustaz, jadi tiada kill dikira
+    // (lebih baik tiada klip daripada ambil kill hero lain).
     resets = [];
-    kills = banners.map(([t, label]) => ({ t, label }));
+    kills = [];
   }
 
   // Sempadan game: skrin VICTORY/DEFEAT, atau kiraan kill reset.
