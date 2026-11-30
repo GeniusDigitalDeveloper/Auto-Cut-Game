@@ -57,7 +57,7 @@ Video dinyahkod dan dikod semula guna **WebCodecs** (GPU) melalui [Mediabunny](h
 - Link YouTube tak boleh diproses terus (YouTube menyekat browser). Muat turun rakaman dulu, kemudian pilih failnya.
 
 ## Hos sendiri (GitHub Pages)
-Repo → **Settings → Pages** → Source: *Deploy from a branch* → Branch `main`, folder **`/docs`** → Save.
+Workflow "Website (GitHub Pages)" menyalin `docs/` ke branch `gh-pages` setiap kali `main` dikemas kini; Pages diterbitkan dari branch itu.
 
 ## Keluarkan update
 Setiap push ke `main` yang mengubah `docs/` atau `desktop/` akan membina exe baru secara automatik

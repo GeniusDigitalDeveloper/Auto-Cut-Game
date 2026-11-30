@@ -9,33 +9,13 @@ on:
 
 permissions:
   contents: write
-  pages: write
-  id-token: write
 
 concurrency:
   group: pages
   cancel-in-progress: true
 
 jobs:
-  # Cara 1: Pages melalui Actions (cuba aktifkan Pages secara automatik).
-  deploy:
-    runs-on: ubuntu-latest
-    continue-on-error: true
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/configure-pages@v5
-        with:
-          enablement: true
-      - uses: actions/upload-pages-artifact@v4
-        with:
-          path: docs
-      - id: deployment
-        uses: actions/deploy-pages@v4
-
-  # Cara 2: salin docs/ ke branch gh-pages (sumber Pages klasik).
+  # Salin docs/ ke branch gh-pages (sumber GitHub Pages).
   gh-pages:
     runs-on: ubuntu-latest
     steps:
