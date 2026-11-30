@@ -42,6 +42,8 @@ function renderList() {
   const segs = segments();
   const keep = segs.filter((_, i) => !excluded.has(i));
   const tl = planTimeline(keep, OPTS);
+  const src = SOURCES.get(current);
+  const dropped = src ? src.clips.filter(c => c.killTimes && c.killTimes[0] - +OPTS.pre >= src.info.duration).length : 0;
   $('#mgCount').textContent = `${keep.length}/${segs.length} · ${fmt(tl.total)}`;
   $('#mgSegs').innerHTML = segs.map((s, i) => `
     <label class="seg ${excluded.has(i) ? 'off' : ''}">
@@ -50,8 +52,11 @@ function renderList() {
       <span class="grow"><b>${esc(s.labels.map(l => l.label).join(' + '))}</b><br><small>Game ${s.game ?? '-'} · ${fmt(s.start)} · ${Math.round(s.end - s.start)} s · ${s.kills.length} kill</small></span>
     </label>`).join('') || '<div class="bubble small">Tiada kill dijumpai dalam rakaman ini.</div>';
   const long = OPTS.format === '9:16' && tl.total > 180;
-  $('#mgMsg').textContent = long ? `Tempoh ${fmt(tl.total)}: YouTube Shorts maksimum 3:00. Buang beberapa bahagian, atau post sebagai video biasa.` : '';
-  $('#mgMsg').className = 'msg' + (long ? ' err' : '');
+  const notes = [];
+  if (dropped) notes.push(`${dropped} kill dilangkau kerana berada selepas hujung fail video (${fmt(src.info.duration)}). Pastikan fail ini rakaman asal yang sama.`);
+  if (long) notes.push(`Tempoh ${fmt(tl.total)}: YouTube Shorts maksimum 3:00. Buang beberapa bahagian, atau post sebagai video biasa.`);
+  $('#mgMsg').textContent = notes.join(' ');
+  $('#mgMsg').className = 'msg' + (notes.length ? ' err' : '');
 }
 
 function fillForm() {

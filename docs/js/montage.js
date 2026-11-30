@@ -40,7 +40,8 @@ export function buildSegments(clips, { pre = 4, post = 2 } = {}, duration = Infi
       out.push({ ...s, labels: [{ t: s.kills[s.kills.length - 1], label: s.label }] });
     }
   }
-  return out.map(s => ({ ...s, start: +s.start.toFixed(2), end: +s.end.toFixed(2) }));
+  // Buang bahagian yang rosak (cth kill tercatat selepas hujung fail video).
+  return out.map(s => ({ ...s, start: +s.start.toFixed(2), end: +s.end.toFixed(2) })).filter(s => s.end - s.start >= 0.5);
 }
 
 /** Susun intro, bahagian dan outro pada garis masa output. */
@@ -186,7 +187,7 @@ async function buildAudio(input, timeline, opts, musicBuffer, onStatus) {
       g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(opts.gameVolume, t0 + 0.04);
       g.gain.setValueAtTime(opts.gameVolume, Math.max(t0 + 0.05, t1 - 0.05)); g.gain.linearRampToValueAtTime(0, t1);
       node.connect(g).connect(master);
-      node.start(t0, Math.max(0, it.seg.start - first), t1 - t0);
+      node.start(t0, Math.max(0, it.seg.start - first), Math.max(0.05, t1 - t0));
     }
   }
 

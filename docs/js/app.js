@@ -327,6 +327,8 @@ function remontage(job) {
     if (file.name !== job.source && !confirm(`Fail ni (${file.name}) bukan rakaman asal (${job.source}). Teruskan juga?`)) return;
     try {
       const info = await probe(file);
+      const lastKill = Math.max(0, ...killDataOf(job).flatMap(c => c.killTimes));
+      if (lastKill > info.duration + 2 && !confirm(`Fail ni cuma ${fmt(info.duration)} panjang, tapi kill terakhir dalam rakaman asal pada ${fmt(lastKill)}. Mungkin ini fail lain. Teruskan juga? (kill di luar tempoh akan dilangkau)`)) return;
       const profile = S.profiles[job.profile] || S.profiles[S.active_profile];
       const recName = safeName(file.name.replace(/\.[^.]+$/, ''));
       const dir = OUT_DIR ? await OUT_DIR.getDirectoryHandle(recName, { create: true }) : null;

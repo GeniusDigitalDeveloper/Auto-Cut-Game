@@ -33,3 +33,8 @@ test('garis masa: intro, kill, outro dan kaunter', () => {
   const noIntro = planTimeline(segs, { intro: false, outro: false });
   assert.equal(noIntro.items[0].outStart, 0);
 });
+
+test('bahagian di luar tempoh video dibuang, bukan rosak', () => {
+  const segs = buildSegments([{ killTimes: [10], label: 'A' }, { killTimes: [200], label: 'B' }], { pre: 4, post: 2 }, 120);
+  assert.deepEqual(segs.map(s => s.labels[0].label), ['A']);
+});
