@@ -14,9 +14,17 @@ async function api(path, body) {
 }
 
 // Senarai akaun Google yang dah login dalam Chrome (urutan = authuser 0, 1, 2...).
+// Google hanya terima POST untuk ListAccounts (GET dibalas 400).
 async function googleAccounts(url) {
   try {
-    const txt = await (await fetch(url, { credentials: 'include' })).text();
+    const res = await fetch(url, { method: 'POST', credentials: 'include' });
+    const txt = await res.text();
+    try {
+      const data = JSON.parse(txt.replace(/^\)\]\}'\s*/, ''));
+      const list = Array.isArray(data) && Array.isArray(data[1]) ? data[1] : [];
+      const signedIn = list.filter(e => Array.isArray(e) && typeof e[3] === 'string' && e[3].includes('@') && e[14] !== 1);
+      if (signedIn.length || list.length === 0) return signedIn.map((e, authuser) => ({ email: e[3], authuser }));
+    } catch { /* format lain: guna regex di bawah */ }
     const emails = [...new Set(txt.match(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g) || [])];
     return emails.map((email, authuser) => ({ email, authuser }));
   } catch { return []; }
