@@ -82,11 +82,13 @@ function fillJobs() {
 }
 
 /** Dipanggil oleh app.js selepas scan siap (mod montage). */
-export function addMontageSource(src, { open = true } = {}) {
+export function addMontageSource(src, { open = true, musicUrl = '' } = {}) {
   SOURCES.set(src.job.id, src);
   if (open || !current) { current = src.job.id; excluded = new Set(); result = null; $('#mgPreview').hidden = true; }
   fillJobs(); renderList();
   if (open) document.querySelector('[data-tab=montage]').click();
+  // Lagu yang dipaste dalam Clip Maker: ambil sendiri kalau belum ada lagu.
+  if (musicUrl && !music && D?.fetchAudio && !$('#mgYtBtn').disabled) { $('#mgYt').value = musicUrl; $('#mgYtBtn').click(); }
 }
 export const hasMontageSource = (id) => SOURCES.has(id);
 export function openMontage(id) { if (SOURCES.has(id)) { addMontageSource(SOURCES.get(id)); } }

@@ -97,12 +97,22 @@ const TYPES = [
   ['solo', 'Solo kill', 'kill biasa, satu-satu'], ['double', 'Double kill', ''], ['triple', 'Triple kill', ''],
   ['maniac', 'Maniac', ''], ['savage', 'Savage', ''], ['best', 'Best moment', 'Legendary, Mega, Shut down, First blood…'],
 ];
+function syncMusicRow() {
+  const montage = (document.querySelector('[name=outMode]:checked')?.value || 'montage') === 'montage';
+  $('#mkMusicRow').hidden = !montage; $('#mkMusicHint').hidden = !montage;
+  if (!window.acgDesktop?.fetchAudio) {
+    $('#mkMusic').disabled = true;
+    $('#mkMusicHint').innerHTML = 'Lagu dari link YouTube hanya dalam <b>app Windows</b>. Di website, pilih fail lagu dalam tab Montage.';
+  }
+}
+document.addEventListener('change', (e) => { if (e.target.name === 'outMode') syncMusicRow(); });
 function fillMaker() {
   const c = S.clip;
   $('#optFull').checked = S.make_full_games;
   $('#optMinKills').value = S.yt_min_kills;
   $('#optShort').checked = S.make_short_kills;
   document.querySelectorAll('[name=outMode]').forEach(r => { r.checked = r.value === (S.output_mode || 'montage'); });
+  syncMusicRow();
   $('#optPre').value = c.pre_seconds; $('#optPost').value = c.post_seconds;
   $('#optMin').value = c.min_length; $('#optGap').value = c.merge_gap;
   $('#typeChecks').innerHTML = TYPES.map(([k, label, sub]) =>
@@ -131,6 +141,7 @@ function makerOptions() {
     make_full_games: $('#optFull').checked, yt_min_kills: +$('#optMinKills').value || 0,
     make_short_kills: $('#optShort').checked,
     output_mode: document.querySelector('[name=outMode]:checked')?.value || 'montage',
+    music_url: ($('#mkMusic')?.value || '').trim(),
     clip: { ...S.clip, types, pre_seconds: +$('#optPre').value, post_seconds: +$('#optPost').value,
       min_length: +$('#optMin').value, merge_gap: +$('#optGap').value },
   };
@@ -251,7 +262,7 @@ async function runJob(job) {
 
     job.clipData = clips.map(c => ({ killTimes: c.killTimes, label: c.label, game: c.game, start: c.start, end: c.end }));
     const montageMode = o.output_mode !== 'clips' && clips.length > 0;
-    if (montageMode) addMontageSource({ job, file, info, profile, clips, recName, dir }, { open: true });
+    if (montageMode) addMontageSource({ job, file, info, profile, clips, recName, dir }, { open: true, musicUrl: o.music_url || '' });
     const cutList = montageMode ? [] : clips;
     const total = Math.max(1, cutList.length + fullGames.length);
     let done = 0;
