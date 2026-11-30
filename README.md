@@ -44,6 +44,13 @@ Buka website dengan **Google Chrome** atau **Microsoft Edge** di PC/laptop.
 Nama fail ikut masa sebenar rakaman (diambil dari nama fail OBS), contoh:
 `2026-11-09 19-40-30 SAVAGE - Game 1.mp4`
 
+## Montage (semua kill jadi satu video)
+Dalam **Clip Maker**, pilih mod **Montage** (default). Selepas scan, tab **Montage** terbuka:
+1. **Bahagian kill**: semua kill disusun ikut masa; buang mana-mana yang ustaz tak nak, ubah berapa saat sebelum/selepas kill.
+2. **Lagu**: paste link YouTube (app Windows) atau pilih fail mp3/m4a; atur volume lagu & game, dan saat mula lagu.
+3. **Edit & effect**: intro bertajuk, teks kill beranimasi (gaya komik), zoom & gegar bila kill, transisi flash + whoosh, kaunter KILL 3/20, outro Like & Follow, gred warna, sound effect. Format 9:16 atau 16:9, nama channel.
+4. **Render & preview**: tengok video penuh (dengan lagu & effect) dahulu, kemudian **Muat turun**, **Simpan ke folder**, atau **Post sekarang / Ikut jadual** ke YouTube & TikTok.
+
 ## Autopost YouTube & TikTok (app Windows + Chrome)
 Autopost guna akaun yang **dah login dalam Chrome** ustaz, melalui extension **Auto Cut Game**. Tiada email atau password ditaip dalam app, dan tiada API key.
 

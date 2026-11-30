@@ -1,5 +1,5 @@
 // Tab Autopost (hanya dalam app Windows): login sekali, jadual, barisan post YouTube & TikTok.
-import { AP_DEFAULTS, parseSlots, planPosts } from './schedule.js';
+import { AP_DEFAULTS, nextSlot, parseSlots, planPosts } from './schedule.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -45,6 +45,26 @@ export async function enqueueFromJob(job) {
   return items.length;
 }
 
+/** Post video yang dah dipreview (cth montage). when: 'now' | 'schedule'. */
+export function addManualPosts({ path, name, platforms, when, label, title, description, caption }) {
+  if (!D) return 0;
+  const now = Date.now();
+  const items = platforms.map((platform) => {
+    const taken = QUEUE.filter(q => q.platform === platform && q.status !== 'failed').map(q => q.due);
+    return {
+      id: Math.random().toString(36).slice(2, 10), platform, kind: 'montage', name, path, label, game: '-',
+      created: now, status: 'waiting', url: '', error: '',
+      due: when === 'now' ? now : nextSlot(now, { ...CFG, review: 0 }, taken),
+      ...(platform === 'youtube'
+        ? { title, description, visibility: CFG.mode === 'private' ? 'PRIVATE' : 'PUBLIC' }
+        : { caption }),
+    };
+  });
+  QUEUE.push(...items); saveQueue(); render();
+  if (when === 'now') setTimeout(tick, 500);
+  return items.length;
+}
+
 /* ---------- pelari jadual ---------- */
 let busy = false;
 export const autopostBusy = () => busy;
@@ -73,8 +93,10 @@ async function runOne(item) {
   } finally { busy = false; saveQueue(); render(); }
 }
 async function tick() {
-  if (!D || busy || !CFG.enabled) return;
-  const due = QUEUE.filter(q => q.status === 'waiting' && q.due <= Date.now()).sort((a, b) => a.due - b.due)[0];
+  if (!D || busy) return;
+  // Video yang dipost manual (montage) tetap jalan walaupun autopilot dimatikan.
+  const due = QUEUE.filter(q => q.status === 'waiting' && q.due <= Date.now() && (CFG.enabled || q.kind === 'montage'))
+    .sort((a, b) => a.due - b.due)[0];
   if (due) await runOne(due);
 }
 

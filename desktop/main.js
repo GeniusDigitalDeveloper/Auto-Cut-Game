@@ -130,6 +130,26 @@ function findChrome() {
   return null;
 }
 
+// yt-dlp (alat sumber terbuka untuk ambil audio YouTube). Windows: muat turun yt-dlp.exe sekali.
+let ytDlpPath = null;
+async function ytDlp() {
+  if (ytDlpPath && fs.existsSync(ytDlpPath)) return ytDlpPath;
+  if (process.platform !== 'win32') return (ytDlpPath = 'yt-dlp');
+  const dir = path.join(app.getPath('userData'), 'bin');
+  const exe = path.join(dir, 'yt-dlp.exe');
+  if (!fs.existsSync(exe)) {
+    await fs.promises.mkdir(dir, { recursive: true });
+    const r = await net.fetch('https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp.exe');
+    if (!r.ok) throw new Error('Tak dapat muat turun yt-dlp (' + r.status + ')');
+    await fs.promises.writeFile(exe + '.part', Buffer.from(await r.arrayBuffer()));
+    await fs.promises.rename(exe + '.part', exe);
+  } else if (Date.now() - fs.statSync(exe).mtimeMs > 7 * 864e5) {
+    // YouTube kerap berubah: kemas kini yt-dlp seminggu sekali (di belakang).
+    spawn(exe, ['-U'], { windowsHide: true, stdio: 'ignore' }).on('close', () => { try { fs.utimesSync(exe, new Date(), new Date()); } catch { /* abaikan */ } });
+  }
+  return (ytDlpPath = exe);
+}
+
 function setupIpc() {
   const log = (m) => { if (win && !win.isDestroyed()) win.webContents.send('acg:log', m); };
   autopost.start({ log, extVersion });
@@ -154,6 +174,36 @@ function setupIpc() {
     const file = path.join(TEMP_DIR, path.basename(String(name)).replace(/[<>:"/\\|?*]/g, '-'));
     await fs.promises.writeFile(file, Buffer.from(buffer));
     return file;
+  });
+  // Lagu dari link YouTube (tiada API key): guna yt-dlp, dimuat turun sekali ke folder app.
+  ipcMain.handle('acg:fetchAudio', async (_e, url) => {
+    if (!/^https:\/\/(www\.|m\.|music\.)?(youtube\.com|youtu\.be)\//.test(String(url))) throw new Error('Link YouTube tak sah');
+    const exe = await ytDlp();
+    await fs.promises.mkdir(TEMP_DIR, { recursive: true });
+    const out = await new Promise((resolve, reject) => {
+      const p = spawn(exe, ['-f', 'bestaudio[ext=m4a]/bestaudio', '--no-playlist', '--no-warnings', '--no-simulate',
+        '--print', 'title', '--print', 'after_move:filepath', '-o', path.join(TEMP_DIR, 'lagu-%(id)s.%(ext)s'), String(url)],
+        { windowsHide: true });
+      let so = '', se = '';
+      p.stdout.on('data', d => { so += d; });
+      p.stderr.on('data', d => { se += d; });
+      const timer = setTimeout(() => { p.kill(); reject(new Error('Masa tamat muat turun lagu')); }, 5 * 60000);
+      p.on('error', (e) => { clearTimeout(timer); reject(e); });
+      p.on('close', (code) => {
+        clearTimeout(timer);
+        if (code === 0) resolve(so); else reject(new Error((se.trim().split('\n').pop() || 'yt-dlp gagal').slice(0, 300)));
+      });
+    });
+    const lines = out.trim().split(/\r?\n/).filter(Boolean);
+    const file = lines[lines.length - 1];
+    if (!file || !fs.existsSync(file)) throw new Error('Fail lagu tak dijumpai selepas muat turun');
+    return { path: file, title: lines.length > 1 ? lines[0] : path.basename(file) };
+  });
+  ipcMain.handle('acg:readTemp', async (_e, file) => {
+    const f = path.resolve(String(file));
+    if (!f.startsWith(path.resolve(TEMP_DIR))) throw new Error('Tak dibenarkan');
+    const buf = await fs.promises.readFile(f);
+    return buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength);
   });
   ipcMain.handle('acg:upload', async (_e, job) => {
     if (!job || !job.path || !fs.existsSync(job.path)) throw new Error('Fail video tak dijumpai: ' + (job && job.path));

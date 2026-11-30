@@ -3,6 +3,7 @@ import { buildClips, buildGames, recordingStart, safeName, stamp } from './event
 import { Cancelled, FolderSink, MemorySink, cutFull, cutShort, fmt, frameAt, makeComposer, probe, scanVideo } from './engine.js';
 import { prepCrop } from './ocr.js';
 import { autopostBusy, enqueueFromJob, initAutopost } from './autopost.js';
+import { addMontageSource, hasMontageSource, initMontage, montageBusy, montageKeepAlive, openMontage } from './montage-ui.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -52,7 +53,7 @@ const DEFAULT_PROFILES = {
     facecam: [0, 0, 0, 0], gameplay: [0.0, 0.0, 1.0, 1.0] } },
 };
 const DEFAULTS = {
-  sample_fps: 2, result_every: 3, yt_min_kills: 10, make_full_games: true, make_short_kills: true, quality: 'high',
+  sample_fps: 2, result_every: 3, yt_min_kills: 10, make_full_games: true, make_short_kills: true, output_mode: 'montage', quality: 'high',
   clip: { types: { solo: true, double: true, triple: true, maniac: true, savage: true, best: true },
     pre_seconds: 8, post_seconds: 3, min_length: 4, max_length: 60, merge_gap: 6 },
   active_profile: 'OBS 16:9 + facecam',
@@ -101,6 +102,7 @@ function fillMaker() {
   $('#optFull').checked = S.make_full_games;
   $('#optMinKills').value = S.yt_min_kills;
   $('#optShort').checked = S.make_short_kills;
+  document.querySelectorAll('[name=outMode]').forEach(r => { r.checked = r.value === (S.output_mode || 'montage'); });
   $('#optPre').value = c.pre_seconds; $('#optPost').value = c.post_seconds;
   $('#optMin').value = c.min_length; $('#optGap').value = c.merge_gap;
   $('#typeChecks').innerHTML = TYPES.map(([k, label, sub]) =>
@@ -128,6 +130,7 @@ function makerOptions() {
   return {
     make_full_games: $('#optFull').checked, yt_min_kills: +$('#optMinKills').value || 0,
     make_short_kills: $('#optShort').checked,
+    output_mode: document.querySelector('[name=outMode]:checked')?.value || 'montage',
     clip: { ...S.clip, types, pre_seconds: +$('#optPre').value, post_seconds: +$('#optPost').value,
       min_length: +$('#optMin').value, merge_gap: +$('#optGap').value },
   };
@@ -246,10 +249,13 @@ async function runJob(job) {
     const sink = dir ? new FolderSink(dir) : new MemorySink();
     job.outDir = dir ? `${OUT_DIR.name}/${recName}` : null;
 
-    const total = Math.max(1, clips.length + fullGames.length);
+    const montageMode = o.output_mode !== 'clips' && clips.length > 0;
+    if (montageMode) addMontageSource({ job, file, info, profile, clips, recName, dir }, { open: true });
+    const cutList = montageMode ? [] : clips;
+    const total = Math.max(1, cutList.length + fullGames.length);
     let done = 0;
-    setJob(job, { status: 'cutting', progress: 0, message: `Potong ${clips.length} klip + ${fullGames.length} full game...` });
-    for (const c of clips) {
+    setJob(job, { status: 'cutting', progress: 0, message: `Potong ${cutList.length} klip + ${fullGames.length} full game...` });
+    for (const c of cutList) {
       const name = safeName(`${stamp(base, c.killTimes[0] - info.start)} ${c.label} - Game ${c.game}`);
       const res = await cutShort(file, info, c, profile, S.quality, sink, 'CLIP SHORT KILL', name,
         (p) => setJob(job, { progress: (done + p) / total, message: `Potong ${done + 1}/${total}: ${c.label}` }), signal);
@@ -270,8 +276,10 @@ async function runJob(job) {
     const n1 = await sink.text(null, '_CARA KLIP.txt', notes);
     const n2 = await sink.text(null, 'scan.json', JSON.stringify({ scan, games: job.games, clips }, null, 1));
     if (n1?.url) job.extras = [n1, n2];
-    setJob(job, { status: 'done', progress: 1, finished: Date.now(),
-      message: `Siap: ${games.length} game · ${clips.length} klip short · ${fullGames.length} full game` });
+    setJob(job, { status: 'done', progress: 1, finished: Date.now(), montage: montageMode,
+      message: montageMode
+        ? `Siap scan: ${games.length} game · ${clips.length} bahagian kill sedia untuk montage${fullGames.length ? ` · ${fullGames.length} full game` : ''}`
+        : `Siap: ${games.length} game · ${clips.length} klip short · ${fullGames.length} full game` });
     enqueueFromJob(job).then(n => { if (n) setJob(job, { message: job.message + ` · ${n} post masuk barisan Autopost` }); })
       .catch(e => console.warn('autopost', e));
   } catch (e) {
@@ -287,46 +295,60 @@ async function runJob(job) {
 }
 
 /* ---------- papar kerja ---------- */
-function jobCard(j) {
+function jobCard(j, open = false) {
   const active = ACTIVE.includes(j.status);
   const games = (j.games || []).map(g => `<span>Game ${g.index}: ${g.kills} kill${g.result ? ' · ' + g.result : ''}</span>`).join('');
   const outs = (j.outputs || []).map((o, i) => {
     const live = o.url || o.handle;
     return `<div class="out ${o.type}">${live ? '' : icon('film')}
-      <span class="grow" title="${esc(o.name)}"><b>${esc(o.label)}</b> · Game ${o.game} · ${fmt(o.end - o.start)}${o.size ? ' · ' + mb(o.size) : ''}</span>
+      <span class="grow" title="${esc(o.name)}"><b>${esc(o.label)}</b>${o.type === 'montage' ? '' : ` · Game ${o.game}`} · ${fmt(o.end - o.start)}${o.size ? ' · ' + mb(o.size) : ''}</span>
       ${live ? `<button class="btn ghost icon sm" data-play="${j.id}:${i}" aria-label="Main ${esc(o.name)}">${icon('play')}</button>` : ''}
       ${o.url ? `<a class="btn ghost icon sm" href="${o.url}" download="${esc(o.name)}" aria-label="Muat turun ${esc(o.name)}">${icon('download')}</a>` : ''}
     </div>`;
   }).join('');
   const memDownloads = (j.outputs || []).some(o => o.url);
-  return `<div class="job">
-    <div class="job-top">
-      <div><div class="job-name">${esc(j.source)}</div>
-        <div class="job-meta">${esc(j.profile)} · ${new Date(j.created).toLocaleString()}${j.outDir ? ' · ' + esc(j.outDir) : ''}</div></div>
+  const nOut = (j.outputs || []).length;
+  return `<details class="job st-${j.status}" ${open || active ? 'open' : ''}>
+    <summary class="job-sum">
+      <span class="chev" aria-hidden="true"></span>
+      <span class="grow"><span class="job-name">${esc(j.source)}</span>
+        <span class="job-meta">${new Date(j.created).toLocaleString()} · ${esc(j.profile)}</span></span>
+      <span class="count">${nOut} video</span>
+      <span class="badge ${j.status}">${STATUS_BM[j.status] || j.status}</span>
+    </summary>
+    <div class="job-body">
+      ${active ? `<div class="bar"><i style="transform:scaleX(${j.progress || 0})"></i></div>` : ''}
+      <div class="job-meta">${esc(j.message)}${j.outDir ? ' · ' + esc(j.outDir) : ''}</div>
+      ${(j.warnings || []).map(w => `<p class="warn">${esc(w)}</p>`).join('')}
+      ${games ? `<div class="games">${games}</div>` : ''}
       <div class="job-btns">
-        <span class="badge ${j.status}">${STATUS_BM[j.status] || j.status}</span>
+        ${hasMontageSource(j.id) ? `<button class="btn sm c-pink" data-montage="${j.id}">${icon('film')}Edit montage</button>` : ''}
         ${active ? `<button class="btn ghost sm" data-cancel="${j.id}">${icon('x')}Batal</button>` : ''}
         ${memDownloads ? `<button class="btn ghost sm" data-dlall="${j.id}">${icon('download')}Muat turun semua</button>` : ''}
-        ${!active ? `<button class="btn ghost sm danger icon" data-del="${j.id}" aria-label="Buang dari history">${icon('trash')}</button>` : ''}
+        ${!active ? `<button class="btn ghost sm danger" data-del="${j.id}">${icon('trash')}Buang</button>` : ''}
       </div>
+      ${outs ? `<div class="outs">${outs}</div>` : ''}
     </div>
-    ${active ? `<div class="bar"><i style="transform:scaleX(${j.progress || 0})"></i></div>` : ''}
-    <div class="job-meta">${esc(j.message)}</div>
-    ${(j.warnings || []).map(w => `<p class="warn">⚠ ${esc(w)}</p>`).join('')}
-    ${games ? `<div class="games">${games}</div>` : ''}
-    ${outs ? `<div class="outs">${outs}</div>` : ''}
-  </div>`;
+  </details>`;
 }
 function renderJobs() {
   const act = JOBS.filter(j => ACTIVE.includes(j.status) || Date.now() - (j.finished || 0) < 10 * 60e3);
-  $('#activeJobs').innerHTML = act.length ? act.map(jobCard).join('') : '<div class="empty-s">Tiada kerja sekarang.</div>';
+  // Kekalkan kad yang ustaz dah buka/tutup semasa senarai dikemas kini.
+  const openIds = new Set([...document.querySelectorAll('details.job[open]')].map(d => d.dataset.id));
+  const closedIds = new Set([...document.querySelectorAll('details.job:not([open])')].map(d => d.dataset.id));
+  const card = (where) => (j) => {
+    const html = jobCard(j, where === 'act' ? !closedIds.has(where + j.id) : openIds.has(where + j.id));
+    return html.replace('<details ', `<details data-id="${where}${j.id}" `);
+  };
+  $('#activeJobs').innerHTML = act.length ? act.map(card('act')).join('') : '<div class="empty-s">Tiada kerja sekarang.</div>';
   const hist = JOBS.filter(j => !ACTIVE.includes(j.status));
-  $('#historyList').innerHTML = hist.length ? hist.map(jobCard).join('') : '<div class="empty-s">Belum ada history.</div>';
+  $('#historyList').innerHTML = hist.length ? hist.map(card('his')).join('') : '<div class="empty-s">Belum ada history.</div>';
 }
 
 document.addEventListener('click', async (e) => {
-  const t = e.target.closest('[data-cancel],[data-del],[data-play],[data-dlall],[data-rmfile]');
+  const t = e.target.closest('[data-cancel],[data-del],[data-play],[data-dlall],[data-rmfile],[data-montage]');
   if (!t) return;
+  if (t.dataset.montage) { openMontage(t.dataset.montage); return; }
   if (t.dataset.rmfile) { FILES.splice(+t.dataset.rmfile, 1); renderFiles(); return; }
   if (t.dataset.cancel) {
     const j = JOBS.find(x => x.id === t.dataset.cancel);
@@ -518,6 +540,8 @@ $('#setReset').addEventListener('click', () => {
 /* ---------- mula ---------- */
 paintIcons();
 initAutopost();
+initMontage();
+window.addEventListener('acg:jobs-changed', () => { persist(); renderJobs(); });
 fillMaker(); fillSettings();
 $('#calProfile').value = S.active_profile; loadCalProfile();
 $('#pills').innerHTML = `<button class="pill upd-pill" id="updPill" hidden></button><span class="pill ${HAS_WEBCODECS ? '' : 'bad'}">WebCodecs</span><span class="pill">OCR offline</span><span class="pill">Rakaman diproses di PC</span>`;
@@ -557,7 +581,7 @@ if (window.acgDesktop?.updateStatus) {
 // sendiri bila tiada video sedang dipotong atau dipost.
 let pendingReload = false;
 function maybeReload() {
-  if (pendingReload && !JOBS.some(j => ACTIVE.includes(j.status)) && !autopostBusy()) location.reload();
+  if (pendingReload && !JOBS.some(j => ACTIVE.includes(j.status)) && !autopostBusy() && !montageBusy() && !montageKeepAlive()) location.reload();
 }
 window.acgDesktop?.onSiteUpdate?.(() => { pendingReload = true; maybeReload(); });
 setInterval(maybeReload, 5000);
