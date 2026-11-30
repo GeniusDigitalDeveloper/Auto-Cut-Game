@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="ms">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Auto Cut Game</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <span class="logo" data-icon="scissors"></span>
+    <div>
+      <h1>AUTO CUT GAME</h1>
+      <p>Mobile Legends · rakaman live → klip siap</p>
+    </div>
+  </div>
+  <div class="pills" id="pills"></div>
+</header>
+
+<nav class="tabs" role="tablist">
+  <button role="tab" class="tab active" data-tab="maker"><span data-icon="scissors"></span>Clip Maker</button>
+  <button role="tab" class="tab" data-tab="check"><span data-icon="crosshair"></span>Check</button>
+  <button role="tab" class="tab" data-tab="history"><span data-icon="history"></span>History</button>
+  <button role="tab" class="tab" data-tab="settings"><span data-icon="settings"></span>Settings</button>
+</nav>
+
+<main>
+  <!-- ================= CLIP MAKER ================= -->
+  <section class="panel active" id="tab-maker">
+    <div class="card">
+      <div class="card-head">
+        <h2><span data-icon="scissors" class="accent"></span>Clip Maker <small>— lepas live, masukkan rakaman</small></h2>
+        <p class="muted">3 output: <b>YT full game</b> · <b>Clip Short Kill</b> (kill ustaz sendiri) · nota <code>_CARA KLIP.txt</code></p>
+      </div>
+
+      <label class="drop" id="drop">
+        <input type="file" id="fileInput" accept="video/*,.mkv,.flv,.ts" hidden>
+        <span data-icon="upload" class="drop-ic"></span>
+        <span class="drop-t">Drop rakaman di sini</span>
+        <span class="drop-s">Apa-apa rakaman: OBS 9:16, 16:9, phone 19.5:9 / 20:9 (mp4 / mkv)</span>
+      </label>
+
+      <div class="row">
+        <input id="srcPath" class="grow" placeholder="Path fail, cth D:\OBS\2026-11-09 19-06-43.mkv" spellcheck="false">
+        <button class="btn ghost" id="browseBtn"><span data-icon="folder"></span>Browse</button>
+      </div>
+      <div class="row">
+        <input id="ytUrl" class="grow" placeholder="...atau paste link YouTube (LIVE / video)" spellcheck="false">
+      </div>
+      <p class="hint">YouTube: video dimuat turun dulu (1080p), kemudian discan dan dipotong. Tiada API key diperlukan.</p>
+
+      <div class="grid2">
+        <div class="box">
+          <h3><span data-icon="monitor"></span>Profil rakaman</h3>
+          <select id="profileSel"></select>
+          <p class="hint" id="profileHint"></p>
+        </div>
+        <div class="box">
+          <h3><span data-icon="play"></span>YT full game</h3>
+          <label class="chk"><input type="checkbox" id="optFull"> Buat video full game</label>
+          <div class="inline">Hanya game yang saya dapat sekurang-kurangnya
+            <input type="number" id="optMinKills" min="0" max="60" class="num"> kill <span class="muted">(0 = semua game)</span></div>
+        </div>
+      </div>
+
+      <div class="box">
+        <h3><span data-icon="swords"></span>CLIP SHORT KILL <small class="muted">kill saya sahaja</small></h3>
+        <label class="chk"><input type="checkbox" id="optShort"> Buat klip short 9:16</label>
+        <div class="checks" id="typeChecks"></div>
+        <div class="inline-grid">
+          <label>Mula <input type="number" id="optPre" min="0" max="60" class="num"> s sebelum kill</label>
+          <label>Tamat <input type="number" id="optPost" min="0" max="30" class="num"> s selepas kill</label>
+          <label>Min panjang <input type="number" id="optMin" min="1" max="60" class="num"> s</label>
+          <label>Gabung kill dalam <input type="number" id="optGap" min="0" max="30" class="num"> s</label>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="btn primary" id="startBtn"><span data-icon="zap"></span>Mula potong</button>
+        <span class="msg" id="startMsg" role="status"></span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2><span data-icon="loader" class="accent"></span>Sedang berjalan</h2></div>
+      <div id="activeJobs" class="jobs"></div>
+    </div>
+  </section>
+
+  <!-- ================= CHECK (KALIBRASI) ================= -->
+  <section class="panel" id="tab-check">
+    <div class="card">
+      <div class="card-head">
+        <h2><span data-icon="crosshair" class="accent"></span>Check <small>— tala kedudukan untuk setiap jenis rakaman</small></h2>
+        <p class="muted">Pilih rakaman, cari saat ada pengumuman kill, kemudian lukis kotak atas frame. Simpan sekali untuk setiap layout.</p>
+      </div>
+      <div class="row">
+        <select id="calProfile"></select>
+        <button class="btn ghost" id="calNew"><span data-icon="plus"></span>Profil baru</button>
+        <button class="btn ghost danger" id="calDel" aria-label="Padam profil"><span data-icon="trash"></span></button>
+      </div>
+      <div class="row">
+        <input id="calPath" class="grow" placeholder="Path rakaman untuk ditala" spellcheck="false">
+        <button class="btn ghost" id="calBrowse"><span data-icon="folder"></span>Browse</button>
+        <button class="btn" id="calLoad">Muat</button>
+      </div>
+      <div class="row seek">
+        <button class="btn ghost icon" id="calBack" aria-label="Undur 5 saat"><span data-icon="rewind"></span></button>
+        <input type="range" id="calTime" min="0" max="0" step="0.5" value="0" class="grow" aria-label="Masa">
+        <button class="btn ghost icon" id="calFwd" aria-label="Maju 5 saat"><span data-icon="fastforward"></span></button>
+        <span id="calClock" class="mono">0:00</span>
+      </div>
+
+      <div class="cal-wrap">
+        <div class="cal-main">
+          <div class="roi-btns" id="roiBtns"></div>
+          <div class="canvas-box"><canvas id="calCanvas" width="1280" height="720"></canvas>
+            <div class="empty" id="calEmpty">Muat rakaman untuk mula</div></div>
+        </div>
+        <aside class="cal-side">
+          <h3>Layout 9:16</h3>
+          <select id="calLayout">
+            <option value="stack">Stack: facecam atas + gameplay bawah</option>
+            <option value="fit">Fit: gameplay penuh + latar blur</option>
+            <option value="fill">Fill: potong gameplay penuh skrin</option>
+          </select>
+          <label class="inline">Tinggi facecam <input type="range" id="calRatio" min="0.2" max="0.6" step="0.01"> <span id="calRatioV" class="mono"></span></label>
+          <canvas id="prevCanvas" width="270" height="480" aria-label="Pratonton 9:16"></canvas>
+          <button class="btn" id="calTest"><span data-icon="scan"></span>Uji OCR</button>
+          <div id="ocrOut" class="ocr-out"></div>
+          <button class="btn primary" id="calSave"><span data-icon="check"></span>Simpan profil</button>
+          <span class="msg" id="calMsg" role="status"></span>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= HISTORY ================= -->
+  <section class="panel" id="tab-history">
+    <div class="card">
+      <div class="card-head"><h2><span data-icon="history" class="accent"></span>History</h2></div>
+      <div id="historyList" class="jobs"></div>
+    </div>
+  </section>
+
+  <!-- ================= SETTINGS ================= -->
+  <section class="panel" id="tab-settings">
+    <div class="card">
+      <div class="card-head"><h2><span data-icon="settings" class="accent"></span>Settings</h2></div>
+      <div class="form">
+        <label>Folder output<input id="setOut" spellcheck="false"></label>
+        <label>Folder kerja (muat turun YouTube)<input id="setWork" spellcheck="false"></label>
+        <label>Kadar scan (frame sesaat)
+          <select id="setFps"><option value="1">1 — paling laju</option><option value="2">2 — seimbang (disyorkan)</option><option value="3">3 — paling teliti</option></select></label>
+        <label>Encoder video
+          <select id="setEnc">
+            <option value="libx264">CPU (x264) — semua PC</option>
+            <option value="h264_nvenc">NVIDIA (NVENC)</option>
+            <option value="h264_qsv">Intel (QuickSync)</option>
+            <option value="h264_amf">AMD (AMF)</option>
+          </select></label>
+        <label class="chk"><input type="checkbox" id="setHw"> Guna GPU untuk decode semasa scan</label>
+        <label>Panjang maksimum klip (saat)<input type="number" id="setMax" min="10" max="180" class="num"></label>
+      </div>
+      <div class="actions">
+        <button class="btn primary" id="setSave"><span data-icon="check"></span>Simpan</button>
+        <span class="msg" id="setMsg" role="status"></span>
+      </div>
+    </div>
+  </section>
+</main>
+
+<dialog id="player">
+  <div class="dlg-head"><span id="playerTitle"></span>
+    <button class="btn ghost icon" id="playerClose" aria-label="Tutup"><span data-icon="x"></span></button></div>
+  <video id="playerVideo" controls playsinline></video>
+</dialog>
+
+<script src="/static/app.js"></script>
+</body>
+</html>
