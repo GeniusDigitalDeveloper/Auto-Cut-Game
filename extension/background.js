@@ -14,20 +14,37 @@ async function api(path, body) {
 }
 
 // Senarai akaun Google yang dah login dalam Chrome (urutan = authuser 0, 1, 2...).
-// Google hanya terima POST untuk ListAccounts (GET dibalas 400).
+// Cara 1: ListAccounts (POST; GET dibalas 400) — semua akaun yang login di web.
+// Cara 2: akaun profil Chrome (gambar di kanan atas Chrome) melalui chrome.identity.
+let accountsDiag = '';
 async function googleAccounts(url) {
+  const diag = [];
+  let accounts = [];
   try {
     const res = await fetch(url, { method: 'POST', credentials: 'include' });
     const txt = await res.text();
+    diag.push(`ListAccounts ${res.status}`);
     try {
       const data = JSON.parse(txt.replace(/^\)\]\}'\s*/, ''));
       const list = Array.isArray(data) && Array.isArray(data[1]) ? data[1] : [];
-      const signedIn = list.filter(e => Array.isArray(e) && typeof e[3] === 'string' && e[3].includes('@') && e[14] !== 1);
-      if (signedIn.length || list.length === 0) return signedIn.map((e, authuser) => ({ email: e[3], authuser }));
-    } catch { /* format lain: guna regex di bawah */ }
-    const emails = [...new Set(txt.match(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g) || [])];
-    return emails.map((email, authuser) => ({ email, authuser }));
-  } catch { return []; }
+      accounts = list.filter(e => Array.isArray(e) && typeof e[3] === 'string' && e[3].includes('@') && e[14] !== 1)
+        .map((e, authuser) => ({ email: e[3], authuser }));
+      diag.push(`${list.length} entri`);
+    } catch {
+      const emails = [...new Set(txt.match(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g) || [])];
+      accounts = emails.map((email, authuser) => ({ email, authuser }));
+      diag.push(`bukan JSON, ${emails.length} email`);
+    }
+  } catch (e) { diag.push('ListAccounts gagal: ' + e.message); }
+  if (!accounts.length) {
+    try {
+      const info = await chrome.identity.getProfileUserInfo({ accountStatus: 'ANY' });
+      if (info && info.email) { accounts = [{ email: info.email, authuser: 0 }]; diag.push('guna akaun profil Chrome'); }
+      else diag.push('profil Chrome tiada email');
+    } catch (e) { diag.push('identity gagal: ' + e.message); }
+  }
+  accountsDiag = diag.join(' · ');
+  return accounts;
 }
 
 async function tiktokLoggedIn() {
@@ -60,7 +77,7 @@ async function poll() {
     }
     const [accounts, tiktok] = await Promise.all([googleAccounts(ping.accountsUrl), tiktokLoggedIn()]);
     await api('/hello', { version: chrome.runtime.getManifest().version, accounts, tiktok });
-    await chrome.storage.session.set({ connected: true, accounts, tiktok, seen: Date.now() });
+    await chrome.storage.session.set({ connected: true, accounts, tiktok, seen: Date.now(), diag: accountsDiag });
     await setBadge(true);
 
     const { current } = await chrome.storage.session.get('current');
