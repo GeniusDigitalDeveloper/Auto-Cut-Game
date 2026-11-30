@@ -1,0 +1,380 @@
+<!doctype html>
+<html lang="ms">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Auto Cut Game</title>
+  <meta name="description" content="Potong gameplay Mobile Legends secara automatik: klip kill 9:16 dan full game, terus dalam browser tanpa upload.">
+  <meta name="theme-color" content="#fff4d6">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffd23f' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='6' cy='6' r='3'/%3E%3Ccircle cx='6' cy='18' r='3'/%3E%3Cline x1='20' y1='4' x2='8.12' y2='15.88'/%3E%3Cline x1='14.47' y1='14.48' x2='20' y2='20'/%3E%3Cline x1='8.12' y1='8.12' x2='12' y2='12'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Bangers&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <span class="logo" data-icon="scissors"></span>
+    <div>
+      <h1>AUTO CUT GAME</h1>
+      <p>Mobile Legends · rakaman live → klip siap</p>
+    </div>
+  </div>
+  <div class="pills" id="pills"></div>
+</header>
+
+<nav class="tabs" role="tablist">
+  <button role="tab" class="tab active" data-tab="maker"><span data-icon="scissors"></span>Clip Maker</button>
+  <button role="tab" class="tab" data-tab="montage"><span data-icon="film"></span>Montage</button>
+  <button role="tab" class="tab" data-tab="check"><span data-icon="crosshair"></span>Check</button>
+  <button role="tab" class="tab" data-tab="autopost" hidden><span data-icon="send"></span>Autopost</button>
+  <button role="tab" class="tab" data-tab="history"><span data-icon="history"></span>History</button>
+  <button role="tab" class="tab" data-tab="settings"><span data-icon="settings"></span>Settings</button>
+</nav>
+
+<main>
+  <div class="banner-warn" id="browserWarn" hidden></div>
+
+  <!-- ================= CLIP MAKER ================= -->
+  <section class="panel active" id="tab-maker">
+    <div class="card">
+      <div class="card-head">
+        <h2><span data-icon="scissors" class="accent"></span>Clip Maker <small>— lepas live, masukkan rakaman</small></h2>
+        <p class="muted">3 output: <b>YT full game</b> · <b>Clip Short Kill</b> (kill ustaz sendiri) · nota <code>_CARA KLIP.txt</code>. Rakaman diproses dalam browser, <b>tidak diupload</b>.</p>
+      </div>
+
+      <label class="drop" id="drop" tabindex="0">
+        <input type="file" id="fileInput" accept="video/*,.mkv,.mov,.webm" multiple hidden>
+        <span data-icon="upload" class="drop-ic"></span>
+        <span class="drop-t">Drop rakaman di sini, atau klik untuk pilih</span>
+        <span class="drop-s">OBS 9:16, 16:9, phone 19.5:9 / 20:9 (mp4 / mkv / mov / webm) · boleh pilih banyak fail</span>
+      </label>
+      <div id="fileList" class="file-list"></div>
+
+      <div class="row out-row">
+        <button class="btn ghost" id="outBtn"><span data-icon="folder"></span>Pilih folder output</button>
+        <span class="msg" id="outMsg">Belum pilih: klip akan disimpan dalam memori untuk dimuat turun.</span>
+      </div>
+
+      <div class="grid2">
+        <div class="box">
+          <h3><span data-icon="monitor"></span>Profil rakaman</h3>
+          <select id="profileSel" aria-label="Profil rakaman"></select>
+          <p class="hint" id="profileHint"></p>
+        </div>
+        <div class="box">
+          <h3><span data-icon="play"></span>YT full game</h3>
+          <label class="chk"><input type="checkbox" id="optFull"> Buat video full game</label>
+          <div class="inline">Hanya game yang saya dapat sekurang-kurangnya
+            <input type="number" id="optMinKills" min="0" max="60" class="num" aria-label="Minimum kill"> kill <span class="muted">(0 = semua game)</span></div>
+        </div>
+      </div>
+
+      <div class="box">
+        <h3><span data-icon="swords"></span>CLIP SHORT KILL <small class="muted">kill saya sahaja</small></h3>
+        <label class="chk"><input type="checkbox" id="optShort"> Ambil semua kill saya</label>
+        <div class="mode-pick" role="radiogroup" aria-label="Jenis output">
+          <label class="mode"><input type="radio" name="outMode" value="montage"><span><b>Montage</b> · semua kill digabung jadi SATU video, siap edit + lagu + preview</span></label>
+          <label class="mode"><input type="radio" name="outMode" value="clips"><span><b>Klip berasingan</b> · satu video untuk setiap kill</span></label>
+        </div>
+        <label class="field music-field" id="mkMusicRow">Lagu untuk montage (pilihan) · paste link YouTube lagu bebas hak cipta
+          <input id="mkMusic" placeholder="https://www.youtube.com/watch?v=..." spellcheck="false"></label>
+        <p class="hint" id="mkMusicHint">Lagu ni akan dimasukkan sendiri dalam montage. Boleh juga tukar lagu nanti dalam tab Montage.</p>
+        <div class="checks" id="typeChecks"></div>
+        <div class="inline-grid">
+          <label>Mula <input type="number" id="optPre" min="0" max="60" class="num"> s sebelum kill</label>
+          <label>Tamat <input type="number" id="optPost" min="0" max="30" class="num"> s selepas kill</label>
+          <label>Min panjang <input type="number" id="optMin" min="1" max="60" class="num"> s</label>
+          <label>Gabung kill dalam <input type="number" id="optGap" min="0" max="30" class="num"> s</label>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="btn primary" id="startBtn"><span data-icon="zap"></span>Mula potong</button>
+        <span class="msg" id="startMsg" role="status"></span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2><span data-icon="loader" class="accent"></span>Sedang berjalan</h2>
+        <p class="muted">Biarkan tab ini terbuka sampai siap. Skrin dijaga supaya tak tidur.</p></div>
+      <div id="activeJobs" class="jobs"></div>
+    </div>
+  </section>
+
+  <!-- ================= MONTAGE ================= -->
+  <section class="panel" id="tab-montage">
+    <div class="card">
+      <div class="card-head">
+        <h2><span data-icon="film" class="accent"></span>Montage <small>— semua kill jadi satu video yang dah diedit</small></h2>
+        <p class="muted">Pilih rakaman yang dah discan, susun bahagian kill, letak lagu, kemudian render dan tengok preview sebelum post.</p>
+      </div>
+      <div class="bubble" id="mgEmpty">Belum ada rakaman. Pergi ke <b>Clip Maker</b>, pilih mod <b>Montage</b> dan tekan <b>Mula potong</b>. Bila scan siap, editor ni terbuka sendiri.</div>
+      <div id="mgBody" hidden>
+        <div class="row"><label class="field grow">Rakaman<select id="mgJob"></select></label></div>
+
+        <div class="grid2">
+          <div class="box c-cyan">
+            <h3>Bahagian kill <span class="pill" id="mgCount"></span></h3>
+            <div class="row"><button class="btn sm" id="mgAll">Pilih semua</button><button class="btn sm" id="mgNone">Kosongkan</button></div>
+            <div id="mgSegs" class="seg-list"></div>
+            <div class="inline-grid">
+              <label>Mula <input type="number" id="mgPre" min="0" max="20" step="0.5" class="num"> s sebelum kill</label>
+              <label>Tamat <input type="number" id="mgPost" min="0" max="10" step="0.5" class="num"> s selepas kill</label>
+            </div>
+          </div>
+          <div class="box c-pink">
+            <h3>Lagu</h3>
+            <label class="field">Link YouTube (lagu bebas hak cipta)
+              <div class="row tight"><input id="mgYt" class="grow" placeholder="https://www.youtube.com/watch?v=..." spellcheck="false"><button class="btn" id="mgYtBtn">Ambil lagu</button></div></label>
+            <p class="hint" id="mgYtHint"></p>
+            <label class="field">…atau pilih fail lagu (mp3 / m4a)<input type="file" id="mgMusicFile" accept="audio/*"></label>
+            <div class="bubble small" id="mgMusicInfo">Tiada lagu dipilih.</div>
+            <label class="inline">Volume lagu <input type="range" id="mgMusicVol" min="0" max="1" step="0.05"> <span id="mgMusicVolV" class="mono"></span></label>
+            <label class="inline">Volume game <input type="range" id="mgGameVol" min="0" max="1.5" step="0.05"> <span id="mgGameVolV" class="mono"></span></label>
+            <label class="inline">Mula lagu pada <input type="number" id="mgMusicStart" min="0" step="1" class="num"> s</label>
+          </div>
+        </div>
+
+        <div class="box c-lime">
+          <h3>Edit &amp; effect</h3>
+          <div class="checks" id="mgFx"></div>
+          <div class="inline-grid">
+            <label>Format <select id="mgFormat"><option value="9:16">9:16 (TikTok / Shorts)</option><option value="16:9">16:9 (YouTube)</option></select></label>
+            <label>Tajuk intro <input id="mgTitle" maxlength="24"></label>
+            <label>Nama channel <input id="mgChannel" maxlength="32" placeholder="cth @ibnuplays"></label>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button class="btn primary" id="mgRender"><span data-icon="zap"></span>Render &amp; preview</button>
+          <button class="btn danger" id="mgCancel" hidden>Batal render</button>
+          <span class="msg" id="mgMsg" role="status"></span>
+        </div>
+        <div class="bar" id="mgBar" hidden><i style="transform:scaleX(0)"></i></div>
+
+        <div class="preview-wrap" id="mgPreview" hidden>
+          <h3>Preview</h3>
+          <video id="mgVideo" controls playsinline></video>
+          <div class="job-meta" id="mgInfo"></div>
+          <div class="actions">
+            <a class="btn" id="mgDownload" download><span data-icon="download"></span>Muat turun</a>
+            <button class="btn" id="mgSave"><span data-icon="folder"></span>Simpan ke folder output</button>
+          </div>
+          <div class="box c-orange" id="mgPostBox" hidden>
+            <h3><span data-icon="send"></span>Post video ni</h3>
+            <div class="checks">
+              <label class="chk"><input type="checkbox" id="mgPYt" checked> YouTube</label>
+              <label class="chk"><input type="checkbox" id="mgPTt" checked> TikTok</label>
+            </div>
+            <label class="field">Tajuk YouTube<input id="mgPTitle" maxlength="100"></label>
+            <label class="field">Keterangan YouTube<textarea id="mgPDesc" rows="3"></textarea></label>
+            <label class="field">Caption TikTok<textarea id="mgPCap" rows="2"></textarea></label>
+            <div class="actions">
+              <button class="btn primary" id="mgPostNow"><span data-icon="send"></span>Post sekarang</button>
+              <button class="btn" id="mgPostSched">Ikut jadual Autopost</button>
+              <span class="msg" id="mgPostMsg" role="status"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= CHECK (KALIBRASI) ================= -->
+  <section class="panel" id="tab-check">
+    <div class="card">
+      <div class="card-head">
+        <h2><span data-icon="crosshair" class="accent"></span>Check <small>— tala kedudukan untuk setiap jenis rakaman</small></h2>
+        <p class="muted">Pilih rakaman, cari saat ada pengumuman kill, kemudian lukis kotak atas frame. Simpan sekali untuk setiap layout.</p>
+      </div>
+      <div class="bubble" id="calGuide">
+        <b>Paling penting: kotak "K/D/A saya".</b> Lukis kotak ini betul-betul pada nombor <b>K/D/A hero ustaz</b> (cth <code>5/2/7</code>: kill/mati/assist ustaz sendiri),
+        <b>bukan</b> skor pasukan di tengah atas dan bukan jam game. Sistem hanya kira kill bila nombor K ustaz naik, jadi kill hero lain dan kawan sepasukan diabaikan.
+        Tekan <b>Uji OCR</b>: ia mesti tunjuk 3 nombor dan "kill = …" yang betul.
+      </div>
+      <div class="row">
+        <select id="calProfile" aria-label="Profil"></select>
+        <button class="btn ghost" id="calNew"><span data-icon="plus"></span>Profil baru</button>
+        <button class="btn ghost danger icon" id="calDel" aria-label="Padam profil"><span data-icon="trash"></span></button>
+      </div>
+      <div class="row">
+        <label class="btn ghost file-btn"><span data-icon="folder"></span>Pilih rakaman
+          <input type="file" id="calFile" accept="video/*,.mkv,.mov,.webm" hidden></label>
+        <span class="msg" id="calInfo"></span>
+      </div>
+      <div class="row seek">
+        <button class="btn ghost icon" id="calBack" aria-label="Undur 5 saat"><span data-icon="rewind"></span></button>
+        <input type="range" id="calTime" min="0" max="0" step="0.5" value="0" class="grow" aria-label="Masa">
+        <button class="btn ghost icon" id="calFwd" aria-label="Maju 5 saat"><span data-icon="fastforward"></span></button>
+        <span id="calClock" class="mono">0:00</span>
+      </div>
+
+      <div class="cal-wrap">
+        <div class="cal-main">
+          <div class="roi-btns" id="roiBtns"></div>
+          <div class="canvas-box"><canvas id="calCanvas" width="1280" height="720"></canvas>
+            <div class="empty" id="calEmpty">Pilih rakaman untuk mula</div></div>
+        </div>
+        <aside class="cal-side">
+          <h3>Layout 9:16</h3>
+          <select id="calLayout" aria-label="Layout">
+            <option value="stack">Stack: facecam atas + gameplay bawah</option>
+            <option value="fit">Fit: gameplay penuh + latar blur</option>
+            <option value="fill">Fill: potong gameplay penuh skrin</option>
+          </select>
+          <label class="inline">Tinggi facecam <input type="range" id="calRatio" min="0.2" max="0.6" step="0.01"> <span id="calRatioV" class="mono"></span></label>
+          <canvas id="prevCanvas" width="270" height="480" aria-label="Pratonton 9:16"></canvas>
+          <button class="btn" id="calTest"><span data-icon="scan"></span>Uji OCR</button>
+          <div id="ocrOut" class="ocr-out"></div>
+          <button class="btn primary" id="calSave"><span data-icon="check"></span>Simpan profil</button>
+          <span class="msg" id="calMsg" role="status"></span>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= AUTOPOST (app Windows sahaja) ================= -->
+  <section class="panel" id="tab-autopost">
+    <div class="card" id="apDesktopOnly" hidden>
+      <p>Autopost ke YouTube dan TikTok hanya ada dalam <b>app Windows</b> Auto Cut Game.</p>
+      <a class="btn primary" href="https://github.com/GeniusDigitalDeveloper/Auto-Cut-Game/releases/latest/download/Auto-Cut-Game-Setup.exe"><span data-icon="download"></span>Muat turun app Windows</a>
+    </div>
+    <div id="apBody">
+      <div class="card">
+        <div class="card-head">
+          <h2><span data-icon="send" class="accent"></span>Autopost <small>— YouTube &amp; TikTok, tanpa API key</small></h2>
+          <p class="muted">Pilih akaun yang dah login dalam Chrome. Selepas klip siap dipotong, app post sendiri ikut jadual melalui halaman upload rasmi.</p>
+        </div>
+        <div class="box">
+          <h3>Extension Chrome <span class="pill bad" id="apSt-ext">Belum bersambung</span></h3>
+          <p class="hint" id="apExtHint">Autopost guna akaun YouTube & TikTok yang <b>dah login dalam Chrome</b>. Tiada email atau password ditaip dalam app.</p>
+          <div class="row"><button class="btn" id="apInstall"><span data-icon="download"></span>Pasang extension</button></div>
+          <ol class="steps" id="apSteps" hidden>
+            <li>Chrome dah buka halaman <b>chrome://extensions</b>. Hidupkan <b>Developer mode</b> (kanan atas).</li>
+            <li>Tekan <b>Load unpacked</b>, kemudian tampal (Ctrl+V) alamat folder yang dah disalin, dan tekan <b>Select Folder</b>.</li>
+            <li>Siap. Status di atas akan jadi <b>Bersambung</b> dalam masa 30 saat.</li>
+          </ol>
+        </div>
+        <div class="grid2">
+          <div class="box">
+            <h3>YouTube <span class="pill bad" id="apSt-youtube">Belum pilih</span></h3>
+            <label class="field">Akaun YouTube (dari Chrome)
+              <select id="apYtAccount" aria-label="Akaun YouTube"><option value="">Tiada akaun dijumpai</option></select></label>
+            <p class="hint">Tiada akaun? Login YouTube dalam Chrome dulu, kemudian tunggu 30 saat.</p>
+          </div>
+          <div class="box">
+            <h3>TikTok <span class="pill bad" id="apSt-tiktok">Belum login</span></h3>
+            <p class="hint">TikTok guna akaun yang sedang login dalam Chrome.</p>
+            <button class="btn ghost" id="apOpenTikTok">Buka TikTok di Chrome</button>
+          </div>
+        </div>
+
+        <div class="ap-form">
+          <div class="box">
+            <label class="chk"><input type="checkbox" id="apEnabled"> <b>Autopilot hidup</b>: klip baru masuk barisan dan dipost sendiri</label>
+            <div class="checks">
+              <label class="chk"><input type="checkbox" id="apYtShort"> Klip short → YouTube Shorts</label>
+              <label class="chk"><input type="checkbox" id="apYtFull"> Full game → YouTube</label>
+              <label class="chk"><input type="checkbox" id="apTtShort"> Klip short → TikTok</label>
+            </div>
+          </div>
+          <div class="grid2">
+            <div class="box">
+              <h3>Bila video jadi public</h3>
+              <label class="chk"><input type="radio" name="apMode" value="schedule"> Ikut jadual</label>
+              <label class="chk"><input type="radio" name="apMode" value="now"> Terus (selepas masa semak)</label>
+              <label class="chk"><input type="radio" name="apMode" value="private"> Private sahaja (YouTube private, TikTok tunggu ustaz)</label>
+              <h3 style="margin-top:12px">Hari</h3>
+              <div class="chips" id="apDays"></div>
+              <label class="field">Slot masa (pisah dengan koma)<input id="apSlots" placeholder="12:00, 19:00"></label>
+              <label class="field">Video setiap slot, setiap platform<input type="number" id="apPerSlot" min="1" max="10" class="num"></label>
+            </div>
+            <div class="box">
+              <h3>Masa semak sebelum autopilot upload</h3>
+              <select id="apReview" aria-label="Masa semak">
+                <option value="0">Tiada tunggu</option><option value="5">5 min</option><option value="10">10 min</option>
+                <option value="30">30 min</option><option value="60">1 jam</option>
+              </select>
+              <p class="hint">Dalam tempoh ni ustaz boleh ubah tajuk atau buang video dari barisan.</p>
+              <label class="chk"><input type="checkbox" id="apShow"> Buka tab upload di depan dalam Chrome (disyorkan pada mula-mula)</label>
+            </div>
+          </div>
+          <div class="box">
+            <h3>Templat tajuk &amp; caption</h3>
+            <p class="hint">Kod: {LABEL} (cth SAVAGE), {Label}, {GAME}, {KILLS}, {RESULT}, {DATE}</p>
+            <div class="form">
+              <label>Tajuk YouTube Shorts<input id="ap-ytTitle"></label>
+              <label>Tajuk YouTube full game<input id="ap-ytFullTitle"></label>
+              <label>Keterangan YouTube Shorts<textarea id="ap-ytDesc" rows="3"></textarea></label>
+              <label>Keterangan YouTube full game<textarea id="ap-ytFullDesc" rows="3"></textarea></label>
+              <label>Caption TikTok<textarea id="ap-ttCaption" rows="3"></textarea></label>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head row-between"><h2><span data-icon="history" class="accent"></span>Barisan post</h2>
+          <button class="btn ghost sm" id="apClearDone">Buang yang dah post</button></div>
+        <div id="apQueue" class="jobs"></div>
+        <h3 style="margin-top:16px">Log</h3>
+        <pre id="apLog" class="ap-log" aria-live="polite"></pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= HISTORY ================= -->
+  <section class="panel" id="tab-history">
+    <div class="card">
+      <div class="card-head"><h2><span data-icon="history" class="accent"></span>History</h2>
+        <p class="muted">Rekod kerja disimpan dalam browser ini. Video dalam folder output kekal walaupun tab ditutup.</p></div>
+      <div id="historyList" class="jobs"></div>
+    </div>
+  </section>
+
+  <!-- ================= SETTINGS ================= -->
+  <section class="panel" id="tab-settings">
+    <div class="card" id="updCard" hidden>
+      <div class="card-head"><h2><span data-icon="download" class="accent"></span>Versi &amp; update</h2>
+        <p class="muted">Paparan dan extension dikemas kini sendiri setiap minit. Teras app disemak setiap 10 minit.</p></div>
+      <div class="job-meta" id="updVer"></div>
+      <div class="job-meta" id="updMsg" role="status"></div>
+      <div class="bar" id="updBar" hidden><i style="transform:scaleX(0)"></i></div>
+      <div class="actions">
+        <button class="btn" id="updCheck">Semak update sekarang</button>
+        <button class="btn primary" id="updInstall" hidden>Restart &amp; pasang update</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2><span data-icon="settings" class="accent"></span>Settings</h2></div>
+      <div class="form">
+        <label>Kadar scan (frame sesaat)
+          <select id="setFps"><option value="1">1 — paling laju</option><option value="2">2 — seimbang (disyorkan)</option><option value="3">3 — paling teliti</option></select></label>
+        <label>Kualiti klip
+          <select id="setQuality"><option value="high">Tinggi (disyorkan untuk TikTok/Reels)</option><option value="medium">Sederhana (fail lebih kecil)</option></select></label>
+        <label>Panjang maksimum klip (saat)<input type="number" id="setMax" min="10" max="180" class="num"></label>
+        <label>Nama fail video edit / montage / klip<input id="setNameClip" spellcheck="false"><span class="hint">{n} = nombor turutan, cth AUTO CUT 1, AUTO CUT 2</span></label>
+        <label>Nama fail full game YouTube<input id="setNameFull" spellcheck="false"><span class="hint">cth AUTO CUT YOUTUBE 1, AUTO CUT YOUTUBE 2</span></label>
+      </div>
+      <div class="actions">
+        <button class="btn primary" id="setSave"><span data-icon="check"></span>Simpan</button>
+        <button class="btn ghost" id="setReset">Set semula ke default</button>
+        <span class="msg" id="setMsg" role="status"></span>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">Auto Cut Game · rakaman diproses terus di komputer ustaz · tiada API key</footer>
+
+<dialog id="player">
+  <div class="dlg-head"><span id="playerTitle"></span>
+    <button class="btn ghost icon" id="playerClose" aria-label="Tutup"><span data-icon="x"></span></button></div>
+  <video id="playerVideo" controls playsinline></video>
+</dialog>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,25 @@
+{
+ "sha": "c5fdbe8dc4c8",
+ "ext": "1.0.19",
+ "files": [
+  "ext/background.js",
+  "ext/icon128.png",
+  "ext/icon16.png",
+  "ext/icon48.png",
+  "ext/manifest.json",
+  "ext/popup.html",
+  "ext/popup.js",
+  "ext/uploader.js",
+  "index.html",
+  "js/app.js",
+  "js/autopost.js",
+  "js/engine.js",
+  "js/events.js",
+  "js/handles.js",
+  "js/montage-ui.js",
+  "js/montage.js",
+  "js/ocr.js",
+  "js/schedule.js",
+  "style.css"
+ ]
+}

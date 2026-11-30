@@ -1,0 +1,36 @@
+{
+  "manifest_version": 3,
+  "name": "Auto Cut Game",
+  "version": "1.0.19",
+  "description": "Autopost klip Auto Cut Game ke YouTube dan TikTok guna akaun yang dah login dalam Chrome.",
+  "icons": {
+    "16": "icon16.png",
+    "48": "icon48.png",
+    "128": "icon128.png"
+  },
+  "action": {
+    "default_title": "Auto Cut Game",
+    "default_popup": "popup.html"
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "permissions": [
+    "alarms",
+    "tabs",
+    "scripting",
+    "storage",
+    "cookies",
+    "identity",
+    "identity.email",
+    "background"
+  ],
+  "host_permissions": [
+    "http://127.0.0.1:47321/*",
+    "https://accounts.google.com/*",
+    "https://www.youtube.com/*",
+    "https://studio.youtube.com/*",
+    "https://www.tiktok.com/*",
+    "http://127.0.0.1/*"
+  ]
+}
