@@ -8,6 +8,9 @@ Website untuk potong gameplay **Mobile Legends** secara automatik. Buka website,
 
 **Website:** https://geniusdigitaldeveloper.github.io/Auto-Cut-Game/
 
+**App Windows (.exe, auto update):** https://github.com/GeniusDigitalDeveloper/Auto-Cut-Game/releases/latest/download/Auto-Cut-Game-Setup.exe
+Pasang sekali; app akan semak dan pasang update sendiri setiap kali versi baru keluar.
+
 Semua proses berlaku **dalam browser** ustaz sendiri (Chrome / Edge). Rakaman **tidak diupload** ke mana-mana. Tiada server, tiada API key, dan percuma.
 
 ```
@@ -56,12 +59,17 @@ Video dinyahkod dan dikod semula guna **WebCodecs** (GPU) melalui [Mediabunny](h
 ## Hos sendiri (GitHub Pages)
 Repo → **Settings → Pages** → Source: *Deploy from a branch* → Branch `main`, folder **`/docs`** → Save.
 
+## Keluarkan update
+Setiap push ke `main` yang mengubah `docs/` atau `desktop/` akan membina exe baru secara automatik
+(GitHub Actions → Releases). Website dikemas kini oleh GitHub Pages, dan exe yang dah dipasang akan update sendiri.
+
 ## Untuk developer
 ```bash
 node --test tests/*.test.mjs             # ujian logik kill/game/klip
 python tests/make_sample.py sample.mp4   # jana video ujian ala-MLBB
 python -m http.server -d docs 8080       # jalankan website secara lokal
 ```
+Desktop: `cd desktop && npm install && npm start`.
 Struktur: `docs/index.html` + `docs/style.css` (UI), `docs/js/events.js` (logik tulen, diuji),
 `docs/js/ocr.js` (OCR), `docs/js/engine.js` (scan + potong video), `docs/js/app.js` (UI).
 
