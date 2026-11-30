@@ -1,0 +1,66 @@
+{
+  "name": "auto-cut-game",
+  "productName": "Auto Cut Game",
+  "version": "0.2.0",
+  "description": "Potong gameplay Mobile Legends secara automatik: klip kill 9:16 dan full game.",
+  "author": "Genius Digital",
+  "license": "UNLICENSED",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win nsis --publish never",
+    "release": "electron-builder --win nsis --publish always"
+  },
+  "dependencies": {
+    "electron-updater": "6.8.12"
+  },
+  "devDependencies": {
+    "electron": "45.3.2",
+    "electron-builder": "26.18.1"
+  },
+  "build": {
+    "appId": "com.geniusdigital.autocutgame",
+    "productName": "Auto Cut Game",
+    "artifactName": "Auto-Cut-Game-Setup.${ext}",
+    "files": [
+      "main.js",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "../docs",
+        "to": "site",
+        "filter": [
+          "**/*"
+        ]
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Auto Cut Game",
+      "runAfterFinish": true
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "GeniusDigitalDeveloper",
+        "repo": "Auto-Cut-Game",
+        "releaseType": "release"
+      }
+    ]
+  }
+}

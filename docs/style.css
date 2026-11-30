@@ -126,7 +126,7 @@ input[type=range] { padding: 0; accent-color: var(--accent); }
 .warn { color: #ffcf70; font-size: 13px; margin: 6px 0 0; }
 .games { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
 .games span { font-size: 12px; padding: 3px 8px; border-radius: 6px; background: rgba(79, 195, 247, .12); color: var(--blue); }
-.outs { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; margin-top: 10px; }
+.outs { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 8px; margin-top: 10px; }
 .out { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 10px; background: rgba(255,255,255,.04);
   border: 1px solid var(--line); cursor: pointer; text-align: left; color: var(--text); font: inherit; font-size: 13px; }
 .out:hover { background: rgba(255,255,255,.09); }

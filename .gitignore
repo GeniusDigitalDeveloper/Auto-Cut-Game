@@ -4,3 +4,4 @@ __pycache__/
 *.mkv
 *.webm
 node_modules/
+desktop/dist/

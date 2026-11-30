@@ -288,7 +288,7 @@ function jobCard(j) {
   const games = (j.games || []).map(g => `<span>Game ${g.index}: ${g.kills} kill${g.result ? ' · ' + g.result : ''}</span>`).join('');
   const outs = (j.outputs || []).map((o, i) => {
     const live = o.url || o.handle;
-    return `<div class="out ${o.type}">${icon(o.type === 'full' ? 'film' : 'play')}
+    return `<div class="out ${o.type}">${live ? '' : icon('film')}
       <span class="grow" title="${esc(o.name)}"><b>${esc(o.label)}</b> · Game ${o.game} · ${fmt(o.end - o.start)}${o.size ? ' · ' + mb(o.size) : ''}</span>
       ${live ? `<button class="btn ghost icon sm" data-play="${j.id}:${i}" aria-label="Main ${esc(o.name)}">${icon('play')}</button>` : ''}
       ${o.url ? `<a class="btn ghost icon sm" href="${o.url}" download="${esc(o.name)}" aria-label="Muat turun ${esc(o.name)}">${icon('download')}</a>` : ''}
