@@ -4,7 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Auto Cut Game</title>
-  <link rel="stylesheet" href="/static/style.css">
+  <meta name="description" content="Potong gameplay Mobile Legends secara automatik: klip kill 9:16 dan full game, terus dalam browser tanpa upload.">
+  <meta name="theme-color" content="#070b1a">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffd23f' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='6' cy='6' r='3'/%3E%3Ccircle cx='6' cy='18' r='3'/%3E%3Cline x1='20' y1='4' x2='8.12' y2='15.88'/%3E%3Cline x1='14.47' y1='14.48' x2='20' y2='20'/%3E%3Cline x1='8.12' y1='8.12' x2='12' y2='12'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header class="top">
@@ -26,41 +29,40 @@
 </nav>
 
 <main>
+  <div class="banner-warn" id="browserWarn" hidden></div>
+
   <!-- ================= CLIP MAKER ================= -->
   <section class="panel active" id="tab-maker">
     <div class="card">
       <div class="card-head">
         <h2><span data-icon="scissors" class="accent"></span>Clip Maker <small>— lepas live, masukkan rakaman</small></h2>
-        <p class="muted">3 output: <b>YT full game</b> · <b>Clip Short Kill</b> (kill ustaz sendiri) · nota <code>_CARA KLIP.txt</code></p>
+        <p class="muted">3 output: <b>YT full game</b> · <b>Clip Short Kill</b> (kill ustaz sendiri) · nota <code>_CARA KLIP.txt</code>. Rakaman diproses dalam browser, <b>tidak diupload</b>.</p>
       </div>
 
-      <label class="drop" id="drop">
-        <input type="file" id="fileInput" accept="video/*,.mkv,.flv,.ts" hidden>
+      <label class="drop" id="drop" tabindex="0">
+        <input type="file" id="fileInput" accept="video/*,.mkv,.mov,.webm" multiple hidden>
         <span data-icon="upload" class="drop-ic"></span>
-        <span class="drop-t">Drop rakaman di sini</span>
-        <span class="drop-s">Apa-apa rakaman: OBS 9:16, 16:9, phone 19.5:9 / 20:9 (mp4 / mkv)</span>
+        <span class="drop-t">Drop rakaman di sini, atau klik untuk pilih</span>
+        <span class="drop-s">OBS 9:16, 16:9, phone 19.5:9 / 20:9 (mp4 / mkv / mov / webm) · boleh pilih banyak fail</span>
       </label>
+      <div id="fileList" class="file-list"></div>
 
-      <div class="row">
-        <input id="srcPath" class="grow" placeholder="Path fail, cth D:\OBS\2026-11-09 19-06-43.mkv" spellcheck="false">
-        <button class="btn ghost" id="browseBtn"><span data-icon="folder"></span>Browse</button>
+      <div class="row out-row">
+        <button class="btn ghost" id="outBtn"><span data-icon="folder"></span>Pilih folder output</button>
+        <span class="msg" id="outMsg">Belum pilih: klip akan disimpan dalam memori untuk dimuat turun.</span>
       </div>
-      <div class="row">
-        <input id="ytUrl" class="grow" placeholder="...atau paste link YouTube (LIVE / video)" spellcheck="false">
-      </div>
-      <p class="hint">YouTube: video dimuat turun dulu (1080p), kemudian discan dan dipotong. Tiada API key diperlukan.</p>
 
       <div class="grid2">
         <div class="box">
           <h3><span data-icon="monitor"></span>Profil rakaman</h3>
-          <select id="profileSel"></select>
+          <select id="profileSel" aria-label="Profil rakaman"></select>
           <p class="hint" id="profileHint"></p>
         </div>
         <div class="box">
           <h3><span data-icon="play"></span>YT full game</h3>
           <label class="chk"><input type="checkbox" id="optFull"> Buat video full game</label>
           <div class="inline">Hanya game yang saya dapat sekurang-kurangnya
-            <input type="number" id="optMinKills" min="0" max="60" class="num"> kill <span class="muted">(0 = semua game)</span></div>
+            <input type="number" id="optMinKills" min="0" max="60" class="num" aria-label="Minimum kill"> kill <span class="muted">(0 = semua game)</span></div>
         </div>
       </div>
 
@@ -83,7 +85,8 @@
     </div>
 
     <div class="card">
-      <div class="card-head"><h2><span data-icon="loader" class="accent"></span>Sedang berjalan</h2></div>
+      <div class="card-head"><h2><span data-icon="loader" class="accent"></span>Sedang berjalan</h2>
+        <p class="muted">Biarkan tab ini terbuka sampai siap. Skrin dijaga supaya tak tidur.</p></div>
       <div id="activeJobs" class="jobs"></div>
     </div>
   </section>
@@ -96,14 +99,14 @@
         <p class="muted">Pilih rakaman, cari saat ada pengumuman kill, kemudian lukis kotak atas frame. Simpan sekali untuk setiap layout.</p>
       </div>
       <div class="row">
-        <select id="calProfile"></select>
+        <select id="calProfile" aria-label="Profil"></select>
         <button class="btn ghost" id="calNew"><span data-icon="plus"></span>Profil baru</button>
-        <button class="btn ghost danger" id="calDel" aria-label="Padam profil"><span data-icon="trash"></span></button>
+        <button class="btn ghost danger icon" id="calDel" aria-label="Padam profil"><span data-icon="trash"></span></button>
       </div>
       <div class="row">
-        <input id="calPath" class="grow" placeholder="Path rakaman untuk ditala" spellcheck="false">
-        <button class="btn ghost" id="calBrowse"><span data-icon="folder"></span>Browse</button>
-        <button class="btn" id="calLoad">Muat</button>
+        <label class="btn ghost file-btn"><span data-icon="folder"></span>Pilih rakaman
+          <input type="file" id="calFile" accept="video/*,.mkv,.mov,.webm" hidden></label>
+        <span class="msg" id="calInfo"></span>
       </div>
       <div class="row seek">
         <button class="btn ghost icon" id="calBack" aria-label="Undur 5 saat"><span data-icon="rewind"></span></button>
@@ -116,11 +119,11 @@
         <div class="cal-main">
           <div class="roi-btns" id="roiBtns"></div>
           <div class="canvas-box"><canvas id="calCanvas" width="1280" height="720"></canvas>
-            <div class="empty" id="calEmpty">Muat rakaman untuk mula</div></div>
+            <div class="empty" id="calEmpty">Pilih rakaman untuk mula</div></div>
         </div>
         <aside class="cal-side">
           <h3>Layout 9:16</h3>
-          <select id="calLayout">
+          <select id="calLayout" aria-label="Layout">
             <option value="stack">Stack: facecam atas + gameplay bawah</option>
             <option value="fit">Fit: gameplay penuh + latar blur</option>
             <option value="fill">Fill: potong gameplay penuh skrin</option>
@@ -139,7 +142,8 @@
   <!-- ================= HISTORY ================= -->
   <section class="panel" id="tab-history">
     <div class="card">
-      <div class="card-head"><h2><span data-icon="history" class="accent"></span>History</h2></div>
+      <div class="card-head"><h2><span data-icon="history" class="accent"></span>History</h2>
+        <p class="muted">Rekod kerja disimpan dalam browser ini. Video dalam folder output kekal walaupun tab ditutup.</p></div>
       <div id="historyList" class="jobs"></div>
     </div>
   </section>
@@ -149,27 +153,22 @@
     <div class="card">
       <div class="card-head"><h2><span data-icon="settings" class="accent"></span>Settings</h2></div>
       <div class="form">
-        <label>Folder output<input id="setOut" spellcheck="false"></label>
-        <label>Folder kerja (muat turun YouTube)<input id="setWork" spellcheck="false"></label>
         <label>Kadar scan (frame sesaat)
           <select id="setFps"><option value="1">1 — paling laju</option><option value="2">2 — seimbang (disyorkan)</option><option value="3">3 — paling teliti</option></select></label>
-        <label>Encoder video
-          <select id="setEnc">
-            <option value="libx264">CPU (x264) — semua PC</option>
-            <option value="h264_nvenc">NVIDIA (NVENC)</option>
-            <option value="h264_qsv">Intel (QuickSync)</option>
-            <option value="h264_amf">AMD (AMF)</option>
-          </select></label>
-        <label class="chk"><input type="checkbox" id="setHw"> Guna GPU untuk decode semasa scan</label>
+        <label>Kualiti klip
+          <select id="setQuality"><option value="high">Tinggi (disyorkan untuk TikTok/Reels)</option><option value="medium">Sederhana (fail lebih kecil)</option></select></label>
         <label>Panjang maksimum klip (saat)<input type="number" id="setMax" min="10" max="180" class="num"></label>
       </div>
       <div class="actions">
         <button class="btn primary" id="setSave"><span data-icon="check"></span>Simpan</button>
+        <button class="btn ghost" id="setReset">Set semula ke default</button>
         <span class="msg" id="setMsg" role="status"></span>
       </div>
     </div>
   </section>
 </main>
+
+<footer class="foot">Auto Cut Game · semua proses berlaku dalam browser ustaz · tiada upload, tiada API key</footer>
 
 <dialog id="player">
   <div class="dlg-head"><span id="playerTitle"></span>
@@ -177,6 +176,6 @@
   <video id="playerVideo" controls playsinline></video>
 </dialog>
 
-<script src="/static/app.js"></script>
+<script type="module" src="js/app.js"></script>
 </body>
 </html>

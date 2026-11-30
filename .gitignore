@@ -1,8 +1,6 @@
 __pycache__/
 *.pyc
-.venv/
-data/
-bin/
 *.mp4
 *.mkv
-.pytest_cache/
+*.webm
+node_modules/

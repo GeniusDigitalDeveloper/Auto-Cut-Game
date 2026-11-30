@@ -23,6 +23,6 @@ Every NEW repo must get these skills: run `.claude/scripts/sync-skills.sh <new-r
 Setiap video yang ada suara user bercakap (Hyperframes, Remotion, infografik, ffmpeg, apa-apa): subtitle ucapan = **Poppins SemiBold (600)**, warna **biru air cerah `#38BDF8`**, **perkataan Inggeris (contoh *actually*) dalam italic**, dan **teks Bahasa Arab dalam font Traditional Arabic (regular, tanpa bold/italic, warna sama `#38BDF8`)**. Ini hanya untuk subtitle ucapan, bukan font infografik. Butiran: skill `video-subtitle-style`, komponen `templates/video/remotion/Subtitle.tsx`.
 
 ## Projek ini: Auto Cut Game
-App Windows (Python + FastAPI + UI browser) untuk potong gameplay Mobile Legends secara automatik.
-Butiran dalam `README.md`. Peraturan: semua jalan offline, **tiada API key**; logik event dalam `app/events.py`
-mesti diuji (`python -m pytest -q`); video ujian ala-MLBB dijana dengan `python -m tests.make_sample`.
+**Website** statik (GitHub Pages, folder `docs/`) untuk potong gameplay Mobile Legends. Semua proses dalam browser
+(WebCodecs + Mediabunny + Tesseract.js dari CDN, versi dipin). Tiada server, **tiada API key**, rakaman tak diupload.
+Logik dalam `docs/js/events.js` mesti diuji: `node --test tests/*.test.mjs`. Video ujian: `python tests/make_sample.py`.

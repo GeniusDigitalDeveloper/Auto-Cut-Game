@@ -1,6 +1,7 @@
 """Jana video ujian ala-MLBB (K/D/A, banner kill, VICTORY/DEFEAT, facecam).
 
-    python -m tests.make_sample out.mp4
+    pip install opencv-python-headless numpy imageio-ffmpeg
+    python tests/make_sample.py sample.mp4
 """
 from __future__ import annotations
 
@@ -10,7 +11,7 @@ import sys
 import cv2
 import numpy as np
 
-from app.media import ffmpeg_exe
+import imageio_ffmpeg
 
 W, H, FPS = 1280, 720, 10
 DURATION = 125
@@ -70,7 +71,7 @@ def frame_at(i: int) -> np.ndarray:
 
 
 def main(out: str) -> None:
-    p = subprocess.Popen([ffmpeg_exe(), "-hide_banner", "-loglevel", "error", "-y",
+    p = subprocess.Popen([imageio_ffmpeg.get_ffmpeg_exe(), "-hide_banner", "-loglevel", "error", "-y",
                           "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "pipe:0",
                           "-f", "lavfi", "-i", f"sine=frequency=440:duration={DURATION}",
                           "-shortest", "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p",
