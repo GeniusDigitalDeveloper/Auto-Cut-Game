@@ -1,5 +1,6 @@
 # Bina Auto Cut Game .exe (Windows) dan terbitkan di GitHub Releases.
-# Berjalan sendiri setiap kali website (docs/) atau desktop/ dikemas kini di main.
+# Berjalan sendiri bila teras app (desktop/) berubah. Perubahan website (docs/) dan
+# extension sampai ke app secara live (desktop/liveupdate.js), tanpa exe baru.
 # Versi = <major.minor dalam desktop/package.json>.<nombor run>, jadi setiap build
 # ialah versi baru dan app yang dah dipasang akan auto update.
 name: Desktop release
@@ -7,7 +8,7 @@ name: Desktop release
 on:
   push:
     branches: [main]
-    paths: ['docs/**', 'desktop/**', 'extension/**', '.github/workflows/desktop-release.yml']
+    paths: ['desktop/**']
   workflow_dispatch:
 
 permissions:
