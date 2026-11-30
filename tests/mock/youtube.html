@@ -1,0 +1,38 @@
+<!doctype html><meta charset="utf-8"><title>YouTube Studio (tiruan)</title>
+<!-- Tiruan struktur borang upload YouTube Studio untuk ujian automasi. -->
+<body>
+<div id="pick"><input type="file" accept="video/*"></div>
+<script>
+const R = {};
+document.querySelector('input').addEventListener('change', (e) => {
+  R.file = e.target.files[0] && e.target.files[0].name;
+  document.body.insertAdjacentHTML('beforeend', `
+    <ytcp-uploads-dialog opened>
+      <div id="title-textarea"><div id="textbox" contenteditable="true">default</div></div>
+      <div id="description-textarea"><div id="textbox" contenteditable="true"></div></div>
+      <tp-yt-paper-radio-button name="VIDEO_MADE_FOR_KIDS_MFK">yes</tp-yt-paper-radio-button>
+      <tp-yt-paper-radio-button name="VIDEO_MADE_FOR_KIDS_NOT_MFK">no</tp-yt-paper-radio-button>
+      <button id="next-button">Next</button>
+      <div id="vis"></div>
+      <button id="done-button" disabled>Publish</button>
+    </ytcp-uploads-dialog>`);
+  let step = 0;
+  document.querySelectorAll('tp-yt-paper-radio-button').forEach(r => r.addEventListener('click', () => { if (r.getAttribute('name').startsWith('VIDEO_MADE')) R.kids = r.getAttribute('name'); else R.visibility = r.getAttribute('name'); }));
+  document.getElementById('next-button').addEventListener('click', () => {
+    step++;
+    if (step === 3) {
+      document.getElementById('vis').innerHTML = ['PRIVATE', 'UNLISTED', 'PUBLIC'].map(n => `<tp-yt-paper-radio-button name="${n}">${n}</tp-yt-paper-radio-button>`).join('');
+      document.querySelectorAll('#vis tp-yt-paper-radio-button').forEach(r => r.addEventListener('click', () => { R.visibility = r.getAttribute('name'); }));
+      setTimeout(() => document.getElementById('done-button').removeAttribute('disabled'), 1500);
+    }
+  });
+  document.getElementById('done-button').addEventListener('click', async () => {
+    R.title = document.querySelector('#title-textarea #textbox').innerText;
+    R.description = document.querySelector('#description-textarea #textbox').innerText;
+    R.steps = step;
+    await fetch('https://mock.result/', { method: 'POST', body: JSON.stringify(R) });
+    document.querySelector('ytcp-uploads-dialog').remove();
+    document.body.insertAdjacentHTML('beforeend', '<ytcp-video-share-dialog>ok</ytcp-video-share-dialog>');
+  });
+});
+</script>

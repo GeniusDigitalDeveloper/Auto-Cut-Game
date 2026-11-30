@@ -2,6 +2,7 @@
 import { buildClips, buildGames, recordingStart, safeName, stamp } from './events.js';
 import { Cancelled, FolderSink, MemorySink, cutFull, cutShort, fmt, frameAt, makeComposer, probe, scanVideo } from './engine.js';
 import { prepCrop } from './ocr.js';
+import { enqueueFromJob, initAutopost } from './autopost.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -28,6 +29,7 @@ const ICONS = {
   scan: '<path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><line x1="7" y1="12" x2="17" y2="12"/>',
   check: '<polyline points="20 6 9 17 4 12"/>',
   x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+  send: '<path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z"/><path d="m21.854 2.147-10.94 10.939"/>',
 };
 const icon = (n) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n] || ''}</svg>`;
 function paintIcons(root = document) {
@@ -258,7 +260,7 @@ async function runJob(job) {
       const name = safeName(`${stamp(base, g.start - info.start)} Game ${g.index} - ${g.kills.length} KILL${g.result ? ' ' + g.result : ''}`);
       const res = await cutFull(file, info, g.start, g.end, sink, 'YT FULL GAME', name,
         (p) => setJob(job, { progress: (done + p) / total, message: `Potong ${done + 1}/${total}: full Game ${g.index}` }), signal);
-      job.outputs.push({ ...res, type: 'full', label: `Game ${g.index}`, game: g.index, start: g.start, end: g.end, kills: g.kills.length });
+      job.outputs.push({ ...res, type: 'full', label: `Game ${g.index}`, game: g.index, start: g.start, end: g.end, kills: g.kills.length, result: g.result || '' });
       done++; persist();
     }
 
@@ -270,6 +272,8 @@ async function runJob(job) {
     if (n1?.url) job.extras = [n1, n2];
     setJob(job, { status: 'done', progress: 1, finished: Date.now(),
       message: `Siap: ${games.length} game · ${clips.length} klip short · ${fullGames.length} full game` });
+    enqueueFromJob(job).then(n => { if (n) setJob(job, { message: job.message + ` · ${n} post masuk barisan Autopost` }); })
+      .catch(e => console.warn('autopost', e));
   } catch (e) {
     console.error(e);
     if (e instanceof Cancelled || signal.aborted) setJob(job, { status: 'cancelled', message: 'Dibatalkan', finished: Date.now() });
@@ -513,9 +517,10 @@ $('#setReset').addEventListener('click', () => {
 
 /* ---------- mula ---------- */
 paintIcons();
+initAutopost();
 fillMaker(); fillSettings();
 $('#calProfile').value = S.active_profile; loadCalProfile();
-$('#pills').innerHTML = `<span class="pill ${HAS_WEBCODECS ? '' : 'bad'}">WebCodecs</span><span class="pill">OCR offline</span><span class="pill">Tiada upload</span>`;
+$('#pills').innerHTML = `<span class="pill ${HAS_WEBCODECS ? '' : 'bad'}">WebCodecs</span><span class="pill">OCR offline</span><span class="pill">Rakaman diproses di PC</span>`;
 renderJobs();
 
 // Untuk ujian automatik.

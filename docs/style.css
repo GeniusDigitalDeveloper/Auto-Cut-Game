@@ -187,3 +187,24 @@ a.out { text-decoration: none; }
 .cal-side select { width: 100%; }
 .seek .mono { white-space: nowrap; font-size: 12px; }
 @media (max-width: 520px) { .card { padding: 16px; } }
+
+/* ---- autopost ---- */
+.chips { display: flex; gap: 6px; flex-wrap: wrap; margin: 4px 0 10px; }
+.chip { position: relative; cursor: pointer; }
+.chip input { position: absolute; opacity: 0; inset: 0; cursor: pointer; }
+.chip span { display: inline-block; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); font-size: 13px; font-weight: 600; }
+.chip input:checked + span { background: rgba(79, 195, 247, .16); border-color: var(--blue); color: var(--blue); }
+.chip input:focus-visible + span { outline: 2px solid var(--blue); outline-offset: 2px; }
+.field { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; font-weight: 600; font-size: 14px; }
+textarea { background: rgba(4, 8, 24, .7); color: var(--text); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font: inherit; resize: vertical; }
+.ap-form .box h3 .pill, .box h3 .pill { margin-left: auto; }
+.ap-item { display: flex; gap: 12px; align-items: flex-start; border: 1px solid var(--line); border-radius: 12px; padding: 12px; background: rgba(4, 8, 24, .45); flex-wrap: wrap; }
+.ap-item.done { opacity: .7; }
+.ap-main { flex: 1 1 260px; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.ap-title { width: 100%; padding: 8px 10px; }
+.ap-plat { font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; padding: 4px 8px; border-radius: 6px; white-space: nowrap; }
+.ap-plat.youtube { background: rgba(255, 77, 94, .16); color: #ff8f9a; }
+.ap-plat.tiktok { background: rgba(79, 195, 247, .16); color: var(--blue); }
+.ap-log { background: rgba(0,0,0,.35); border: 1px solid var(--line); border-radius: 10px; padding: 10px; max-height: 180px; overflow: auto; font-size: 12px; color: var(--muted); white-space: pre-wrap; margin: 6px 0 0; }
+.row-between { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.tab[hidden] { display: none; }

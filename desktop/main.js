@@ -1,10 +1,12 @@
 // Auto Cut Game — versi desktop (Windows .exe).
 // Membuka website yang sama (folder docs/) dalam tetingkap sendiri, dan
 // mengemas kini diri secara automatik daripada GitHub Releases.
-const { app, BrowserWindow, dialog, net, protocol, session, shell } = require('electron');
+const { app, BrowserWindow, dialog, ipcMain, net, protocol, session, shell } = require('electron');
+const fs = require('fs');
 const path = require('path');
 const { pathToFileURL } = require('url');
 const { autoUpdater } = require('electron-updater');
+const autopost = require('./autopost');
 
 // app://site/... = folder website. Skema "secure" supaya WebCodecs, Worker dan
 // File System Access berfungsi sama seperti di website.
@@ -30,7 +32,7 @@ function createWindow() {
     backgroundColor: '#070b1a',
     title: `Auto Cut Game ${app.getVersion()}`,
     autoHideMenuBar: true,
-    webPreferences: { contextIsolation: true, sandbox: true, backgroundThrottling: false },
+    webPreferences: { contextIsolation: true, sandbox: true, backgroundThrottling: false, preload: path.join(__dirname, 'preload.js') },
   });
   win.loadURL('app://site/index.html');
   win.on('page-title-updated', (e) => e.preventDefault());
@@ -63,6 +65,26 @@ function setupUpdates() {
   setInterval(() => autoUpdater.checkForUpdates().catch(() => {}), 3 * 60 * 60 * 1000);
 }
 
+/* ---------- autopost & fail (dipanggil dari website melalui preload) ---------- */
+const TEMP_DIR = path.join(app.getPath('temp'), 'auto-cut-game');
+function setupIpc() {
+  ipcMain.handle('acg:version', () => app.getVersion());
+  ipcMain.handle('acg:status', () => autopost.status());
+  ipcMain.handle('acg:login', (_e, platform) => autopost.login(platform, win));
+  ipcMain.handle('acg:logout', (_e, platform) => autopost.logout(platform));
+  ipcMain.handle('acg:saveTemp', async (_e, name, buffer) => {
+    await fs.promises.mkdir(TEMP_DIR, { recursive: true });
+    const file = path.join(TEMP_DIR, path.basename(String(name)).replace(/[<>:"/\\|?*]/g, '-'));
+    await fs.promises.writeFile(file, Buffer.from(buffer));
+    return file;
+  });
+  ipcMain.handle('acg:upload', async (_e, job, opts = {}) => {
+    if (!job || !job.path || !fs.existsSync(job.path)) throw new Error('Fail video tak dijumpai: ' + (job && job.path));
+    const log = (m) => { if (win && !win.isDestroyed()) win.webContents.send('acg:log', m); };
+    return autopost.upload(job, { show: opts.show !== false, log });
+  });
+}
+
 app.on('second-instance', () => {
   if (win) { if (win.isMinimized()) win.restore(); win.focus(); }
 });
@@ -78,6 +100,7 @@ app.whenReady().then(() => {
   session.defaultSession.setPermissionRequestHandler((_wc, permission, cb) => {
     cb(['fileSystem', 'screen-wake-lock', 'notifications', 'clipboard-sanitized-write'].includes(permission));
   });
+  setupIpc();
   createWindow();
   setupUpdates();
 });

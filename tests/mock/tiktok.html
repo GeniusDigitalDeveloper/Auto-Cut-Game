@@ -1,0 +1,19 @@
+<!doctype html><meta charset="utf-8"><title>TikTok Studio (tiruan)</title>
+<!-- Tiruan struktur halaman upload TikTok Studio untuk ujian automasi. -->
+<body>
+<input type="file" accept="video/*">
+<script>
+const R = {};
+document.querySelector('input').addEventListener('change', (e) => {
+  R.file = e.target.files[0] && e.target.files[0].name;
+  document.body.insertAdjacentHTML('beforeend', `
+    <div class="DraftEditor-root"><div class="public-DraftEditor-content" contenteditable="true">rakaman.mp4</div></div>
+    <button data-e2e="post_video_button" disabled>Post</button>`);
+  setTimeout(() => document.querySelector('[data-e2e=post_video_button]').removeAttribute('disabled'), 1500);
+  document.querySelector('[data-e2e=post_video_button]').addEventListener('click', async () => {
+    R.caption = document.querySelector('.public-DraftEditor-content').innerText;
+    await fetch('https://mock.result/', { method: 'POST', body: JSON.stringify(R) });
+    document.body.insertAdjacentHTML('beforeend', '<p>Your video has been uploaded</p>');
+  });
+});
+</script>

@@ -24,6 +24,8 @@
     "artifactName": "Auto-Cut-Game-Setup.${ext}",
     "files": [
       "main.js",
+      "preload.js",
+      "autopost.js",
       "package.json"
     ],
     "extraResources": [

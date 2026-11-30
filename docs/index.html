@@ -24,6 +24,7 @@
 <nav class="tabs" role="tablist">
   <button role="tab" class="tab active" data-tab="maker"><span data-icon="scissors"></span>Clip Maker</button>
   <button role="tab" class="tab" data-tab="check"><span data-icon="crosshair"></span>Check</button>
+  <button role="tab" class="tab" data-tab="autopost" hidden><span data-icon="send"></span>Autopost</button>
   <button role="tab" class="tab" data-tab="history"><span data-icon="history"></span>History</button>
   <button role="tab" class="tab" data-tab="settings"><span data-icon="settings"></span>Settings</button>
 </nav>
@@ -139,6 +140,83 @@
     </div>
   </section>
 
+  <!-- ================= AUTOPOST (app Windows sahaja) ================= -->
+  <section class="panel" id="tab-autopost">
+    <div class="card" id="apDesktopOnly" hidden>
+      <p>Autopost ke YouTube dan TikTok hanya ada dalam <b>app Windows</b> Auto Cut Game.</p>
+      <a class="btn primary" href="https://github.com/GeniusDigitalDeveloper/Auto-Cut-Game/releases/latest/download/Auto-Cut-Game-Setup.exe"><span data-icon="download"></span>Muat turun app Windows</a>
+    </div>
+    <div id="apBody">
+      <div class="card">
+        <div class="card-head">
+          <h2><span data-icon="send" class="accent"></span>Autopost <small>— YouTube &amp; TikTok, tanpa API key</small></h2>
+          <p class="muted">Login sekali. Selepas klip siap dipotong, app post sendiri ikut jadual melalui halaman upload rasmi.</p>
+        </div>
+        <div class="grid2">
+          <div class="box">
+            <h3>YouTube <span class="pill bad" id="apSt-youtube">Belum login</span></h3>
+            <button class="btn" id="apLogin-youtube">Login YouTube</button>
+          </div>
+          <div class="box">
+            <h3>TikTok <span class="pill bad" id="apSt-tiktok">Belum login</span></h3>
+            <button class="btn" id="apLogin-tiktok">Login TikTok</button>
+          </div>
+        </div>
+
+        <div class="ap-form">
+          <div class="box">
+            <label class="chk"><input type="checkbox" id="apEnabled"> <b>Autopilot hidup</b>: klip baru masuk barisan dan dipost sendiri</label>
+            <div class="checks">
+              <label class="chk"><input type="checkbox" id="apYtShort"> Klip short → YouTube Shorts</label>
+              <label class="chk"><input type="checkbox" id="apYtFull"> Full game → YouTube</label>
+              <label class="chk"><input type="checkbox" id="apTtShort"> Klip short → TikTok</label>
+            </div>
+          </div>
+          <div class="grid2">
+            <div class="box">
+              <h3>Bila video jadi public</h3>
+              <label class="chk"><input type="radio" name="apMode" value="schedule"> Ikut jadual</label>
+              <label class="chk"><input type="radio" name="apMode" value="now"> Terus (selepas masa semak)</label>
+              <label class="chk"><input type="radio" name="apMode" value="private"> Private sahaja (YouTube private, TikTok tunggu ustaz)</label>
+              <h3 style="margin-top:12px">Hari</h3>
+              <div class="chips" id="apDays"></div>
+              <label class="field">Slot masa (pisah dengan koma)<input id="apSlots" placeholder="12:00, 19:00"></label>
+              <label class="field">Video setiap slot, setiap platform<input type="number" id="apPerSlot" min="1" max="10" class="num"></label>
+            </div>
+            <div class="box">
+              <h3>Masa semak sebelum autopilot upload</h3>
+              <select id="apReview" aria-label="Masa semak">
+                <option value="0">Tiada tunggu</option><option value="5">5 min</option><option value="10">10 min</option>
+                <option value="30">30 min</option><option value="60">1 jam</option>
+              </select>
+              <p class="hint">Dalam tempoh ni ustaz boleh ubah tajuk atau buang video dari barisan.</p>
+              <label class="chk"><input type="checkbox" id="apShow"> Tunjuk tetingkap semasa upload (disyorkan pada mula-mula)</label>
+            </div>
+          </div>
+          <div class="box">
+            <h3>Templat tajuk &amp; caption</h3>
+            <p class="hint">Kod: {LABEL} (cth SAVAGE), {Label}, {GAME}, {KILLS}, {RESULT}, {DATE}</p>
+            <div class="form">
+              <label>Tajuk YouTube Shorts<input id="ap-ytTitle"></label>
+              <label>Tajuk YouTube full game<input id="ap-ytFullTitle"></label>
+              <label>Keterangan YouTube Shorts<textarea id="ap-ytDesc" rows="3"></textarea></label>
+              <label>Keterangan YouTube full game<textarea id="ap-ytFullDesc" rows="3"></textarea></label>
+              <label>Caption TikTok<textarea id="ap-ttCaption" rows="3"></textarea></label>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head row-between"><h2><span data-icon="history" class="accent"></span>Barisan post</h2>
+          <button class="btn ghost sm" id="apClearDone">Buang yang dah post</button></div>
+        <div id="apQueue" class="jobs"></div>
+        <h3 style="margin-top:16px">Log</h3>
+        <pre id="apLog" class="ap-log" aria-live="polite"></pre>
+      </div>
+    </div>
+  </section>
+
   <!-- ================= HISTORY ================= -->
   <section class="panel" id="tab-history">
     <div class="card">
@@ -168,7 +246,7 @@
   </section>
 </main>
 
-<footer class="foot">Auto Cut Game · semua proses berlaku dalam browser ustaz · tiada upload, tiada API key</footer>
+<footer class="foot">Auto Cut Game · rakaman diproses terus di komputer ustaz · tiada API key</footer>
 
 <dialog id="player">
   <div class="dlg-head"><span id="playerTitle"></span>

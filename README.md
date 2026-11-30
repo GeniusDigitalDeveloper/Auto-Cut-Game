@@ -44,6 +44,17 @@ Buka website dengan **Google Chrome** atau **Microsoft Edge** di PC/laptop.
 Nama fail ikut masa sebenar rakaman (diambil dari nama fail OBS), contoh:
 `2026-11-09 19-40-30 SAVAGE - Game 1.mp4`
 
+## Autopost YouTube & TikTok (app Windows sahaja)
+Tab **Autopost** dalam app .exe:
+1. Tekan **Login YouTube** dan **Login TikTok** sekali sahaja. Sesi disimpan dalam app.
+2. Pilih apa yang dipost: klip short → YouTube Shorts / TikTok, full game → YouTube.
+3. Pilih bila video jadi public: **Ikut jadual** (hari + slot masa), **Terus**, atau **Private sahaja**.
+4. Tetapkan masa semak (0 min hingga 1 jam) sebelum autopilot upload, dan templat tajuk/caption.
+5. Selepas klip siap dipotong, ia masuk **Barisan post** dan dipost sendiri ikut jadual (app perlu terbuka).
+
+Tiada API key: app buka halaman upload rasmi YouTube Studio dan TikTok Studio dan isi borang secara automatik.
+Kalau YouTube/TikTok tukar rupa halaman upload, app akan dikemas kini melalui auto update.
+
 ## Cara website tahu kill ustaz
 1. **K/D/A** dibaca dengan OCR (Tesseract.js, dalam browser). Bila nombor kill naik, itu kill ustaz. Bila nombor reset ke 0, itu game baru.
 2. **Banner** (Savage, Maniac...) dipadankan dengan kenaikan K/D/A dalam ±4 saat. Banner kawan sepasukan diabaikan sebab K/D/A ustaz tak berubah.
