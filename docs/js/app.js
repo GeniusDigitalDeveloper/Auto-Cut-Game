@@ -2,6 +2,7 @@
 import { buildClips, buildGames, recordingStart, safeName, stamp } from './events.js';
 import { Cancelled, FolderSink, MemorySink, cutFull, cutShort, fmt, frameAt, makeComposer, probe, scanVideo } from './engine.js';
 import { prepCrop } from './ocr.js';
+import { ensurePermission, loadHandle, saveHandle } from './handles.js';
 import { autopostBusy, enqueueFromJob, initAutopost } from './autopost.js';
 import { addMontageSource, hasMontageSource, initMontage, montageBusy, montageKeepAlive, openMontage } from './montage-ui.js';
 
@@ -172,13 +173,28 @@ $('#fileInput').addEventListener('change', e => { addFiles(e.target.files); e.ta
 drop.addEventListener('drop', e => addFiles(e.dataTransfer.files));
 
 /* folder output */
-let OUT_DIR = null;
+let OUT_DIR = null;       // folder output yang boleh digunakan sekarang
+let SAVED_DIR = null;     // folder yang diingat (mungkin perlu kebenaran semula)
+const outLabel = (d) => `Output: ${d.name}\\<nama rakaman>\\ (diingat)`;
 $('#outBtn').addEventListener('click', async () => {
   if (!HAS_FSA) return say($('#outMsg'), 'Browser ini tak boleh pilih folder. Klip akan dimuat turun satu-satu.', 'err');
   try {
-    OUT_DIR = await window.showDirectoryPicker({ id: 'acg-out', mode: 'readwrite', startIn: 'videos' });
-    say($('#outMsg'), `Output: ${OUT_DIR.name}\\<nama rakaman>\\`, 'ok');
+    OUT_DIR = SAVED_DIR = await window.showDirectoryPicker({ id: 'acg-out', mode: 'readwrite', startIn: 'videos' });
+    await saveHandle('outDir', OUT_DIR);
+    say($('#outMsg'), outLabel(OUT_DIR), 'ok');
   } catch (e) { if (e.name !== 'AbortError') say($('#outMsg'), e.message, 'err'); }
+});
+/** Folder output sedia guna; minta kebenaran semula kalau perlu (panggil dari klik). */
+async function getOutDir(ask = true) {
+  if (OUT_DIR) return OUT_DIR;
+  if (SAVED_DIR && await ensurePermission(SAVED_DIR, ask)) { OUT_DIR = SAVED_DIR; say($('#outMsg'), outLabel(OUT_DIR), 'ok'); }
+  return OUT_DIR;
+}
+loadHandle('outDir').then(async (h) => {
+  if (!h) return;
+  SAVED_DIR = h;
+  say($('#outMsg'), outLabel(h), 'ok');
+  await getOutDir(false);
 });
 if (!HAS_FSA) say($('#outMsg'), 'Browser ini tak boleh pilih folder: klip disimpan dalam memori untuk dimuat turun.');
 
@@ -194,8 +210,9 @@ function persist() {
   store.set('acg.history', JOBS.slice(0, 60).map(j => ({ ...j, outputs: j.outputs.map(({ url, handle, ...o }) => o) })));
 }
 
-$('#startBtn').addEventListener('click', () => {
+$('#startBtn').addEventListener('click', async () => {
   const msg = $('#startMsg');
+  await getOutDir(true);
   if (!HAS_WEBCODECS) return say(msg, 'Guna Chrome atau Edge terbaru.', 'err');
   if (!FILES.length) return say(msg, 'Pilih rakaman dulu.', 'err');
   Object.assign(S, makerOptions()); saveSettings();
@@ -318,8 +335,33 @@ function killDataOf(j) {
     return { killTimes: b - a > 0.5 ? [a, b] : [a], label: o.label, game: o.game, start: o.start, end: o.end };
   });
 }
-function remontage(job) {
+async function remontage(job) {
   if (!job) return;
+  // 1) Guna klip yang dah dipotong dalam folder output (AUTOCUT) — tiada pilih fail.
+  const shorts = (job.outputs || []).filter(o => o.type === 'short' && o.folder);
+  const dir = await getOutDir(true);
+  if (dir && shorts.length) {
+    try {
+      const recName = job.outDir ? job.outDir.split('/').slice(1).join('/') : safeName(job.source.replace(/\.[^.]+$/, ''));
+      const recDir = await dir.getDirectoryHandle(recName);
+      const pre = +(job.options?.clip?.pre_seconds ?? 8), post = +(job.options?.clip?.post_seconds ?? 3);
+      const clipFiles = [];
+      for (const o of shorts) {
+        try {
+          const f = await (await (await recDir.getDirectoryHandle(o.folder)).getFileHandle(o.name)).getFile();
+          clipFiles.push({ file: f, label: o.label, game: o.game, start: o.start, end: o.end, pre, post });
+        } catch { /* fail dah dipadam: langkau */ }
+      }
+      if (clipFiles.length) {
+        addMontageSource({ job, clipFiles, recName, dir: recDir }, { open: true });
+        renderJobs();
+        return;
+      }
+    } catch (e) { console.warn('klip dalam folder', e); }
+  }
+  // 2) Sandaran: klip tak dijumpai -> pilih rakaman asal.
+  alert(dir ? 'Klip untuk rakaman ini tak dijumpai dalam folder output. Pilih fail rakaman asal untuk buat montage.'
+            : 'Folder output belum dipilih. Pilih fail rakaman asal untuk buat montage.');
   const inp = Object.assign(document.createElement('input'), { type: 'file', accept: 'video/*,.mkv,.mov,.webm' });
   inp.addEventListener('change', async () => {
     const file = inp.files[0];
@@ -331,8 +373,8 @@ function remontage(job) {
       if (lastKill > info.duration + 2 && !confirm(`Fail ni cuma ${fmt(info.duration)} panjang, tapi kill terakhir dalam rakaman asal pada ${fmt(lastKill)}. Mungkin ini fail lain. Teruskan juga? (kill di luar tempoh akan dilangkau)`)) return;
       const profile = S.profiles[job.profile] || S.profiles[S.active_profile];
       const recName = safeName(file.name.replace(/\.[^.]+$/, ''));
-      const dir = OUT_DIR ? await OUT_DIR.getDirectoryHandle(recName, { create: true }) : null;
-      addMontageSource({ job, file, info, profile, clips: killDataOf(job), recName, dir }, { open: true });
+      const d = dir ? await dir.getDirectoryHandle(recName, { create: true }) : null;
+      addMontageSource({ job, file, info, profile, clips: killDataOf(job), recName, dir: d }, { open: true });
       renderJobs();
     } catch (e) { alert('Tak dapat buka rakaman: ' + e.message); }
   });
@@ -634,4 +676,4 @@ window.acgDesktop?.onSiteUpdate?.(() => { pendingReload = true; maybeReload(); }
 setInterval(maybeReload, 5000);
 
 // Untuk ujian automatik.
-window.__acg = { addFiles, get jobs() { return JOBS; }, setOutDir: (d) => { OUT_DIR = d; } };
+window.__acg = { addFiles, get jobs() { return JOBS; }, setOutDir: (d) => { OUT_DIR = d; }, getOutDir };

@@ -34,6 +34,19 @@ export const montageKeepAlive = () => SOURCES.size > 0;
 function segments() {
   const src = SOURCES.get(current);
   if (!src) return [];
+  if (src.clipFiles) {
+    // Klip yang dah dipotong: kill berada 'pre' saat dari awal klip; potong semula ikut tetapan montage.
+    return src.clipFiles.map(c => {
+      const dur = c.end - c.start;
+      const k0 = Math.min(dur, c.pre), k1 = Math.max(k0, dur - c.post);
+      const kills = k1 - k0 > 0.5 ? [k0, k1] : [k0];
+      return {
+        file: c.file, mode: 'clip', game: c.game,
+        start: +Math.max(0, k0 - +OPTS.pre).toFixed(2), end: +Math.min(dur, k1 + +OPTS.post).toFixed(2),
+        kills, labels: [{ t: k1, label: c.label }],
+      };
+    }).filter(sg => sg.end - sg.start >= 0.5);
+  }
   return buildSegments(src.clips, { pre: +OPTS.pre, post: +OPTS.post }, src.info.duration);
 }
 const chosen = () => segments().filter((_, i) => !excluded.has(i));
@@ -43,7 +56,7 @@ function renderList() {
   const keep = segs.filter((_, i) => !excluded.has(i));
   const tl = planTimeline(keep, OPTS);
   const src = SOURCES.get(current);
-  const dropped = src ? src.clips.filter(c => c.killTimes && c.killTimes[0] - +OPTS.pre >= src.info.duration).length : 0;
+  const dropped = src && src.clips ? src.clips.filter(c => c.killTimes && c.killTimes[0] - +OPTS.pre >= src.info.duration).length : 0;
   $('#mgCount').textContent = `${keep.length}/${segs.length} · ${fmt(tl.total)}`;
   $('#mgSegs').innerHTML = segs.map((s, i) => `
     <label class="seg ${excluded.has(i) ? 'off' : ''}">
@@ -81,7 +94,7 @@ function readForm() {
 function fillJobs() {
   const sel = $('#mgJob');
   sel.innerHTML = [...SOURCES.values()].reverse().map(s =>
-    `<option value="${s.job.id}" ${s.job.id === current ? 'selected' : ''}>${esc(s.job.source)} · ${s.clips.length} kill</option>`).join('');
+    `<option value="${s.job.id}" ${s.job.id === current ? 'selected' : ''}>${esc(s.job.source)} · ${(s.clips || s.clipFiles).length} bahagian${s.clipFiles ? ' (dari klip dalam folder)' : ''}</option>`).join('');
   $('#mgEmpty').hidden = SOURCES.size > 0;
   $('#mgBody').hidden = SOURCES.size === 0;
 }
@@ -135,13 +148,16 @@ async function doRender() {
     $('#mgVideo').src = result.url;
     $('#mgDownload').href = result.url; $('#mgDownload').download = result.name;
     $('#mgInfo').textContent = `${result.name} · ${fmt(r.duration)} · ${(r.blob.size / 1e6).toFixed(1)} MB · siap dalam ${Math.round((Date.now() - t0) / 1000)} s`;
-    $('#mgSave').hidden = !src.dir;
+    $('#mgSave').hidden = true;
     $('#mgPostBox').hidden = !HAS_DESKTOP;
     $('#mgPTitle').value = `${r.kills} KILL MONTAGE?! ${OPTS.title} | Mobile Legends${OPTS.format === '9:16' && r.duration <= 180 ? ' #shorts' : ''}`.slice(0, 100);
     $('#mgPDesc').value = `${r.kills} kill dalam satu video 🔥\n\n#mobilelegends #mlbb #mlbbmalaysia #montage`;
     $('#mgPCap').value = `${r.kills} KILL MONTAGE 🔥 #mobilelegends #mlbb #mlbbmalaysia #fyp #montage`;
     $('#mgPreview').hidden = false;
     $('#mgMsg').textContent = 'Siap! Tengok preview di bawah sebelum post.'; $('#mgMsg').className = 'msg ok';
+    if (src.dir) {
+      try { await saveToFolder(); } catch (e) { $('#mgMsg').textContent += ` (Tak dapat simpan ke folder: ${e.message})`; }
+    }
     src.job.outputs = src.job.outputs || [];
     src.job.outputs.push({ type: 'montage', label: `Montage ${r.kills} kill`, game: '-', start: 0, end: r.duration, name: result.name, url: result.url, size: r.blob.size });
     window.dispatchEvent(new CustomEvent('acg:jobs-changed'));
@@ -159,10 +175,14 @@ async function doRender() {
 async function saveToFolder() {
   const src = SOURCES.get(current);
   if (!result || !src?.dir) return;
-  const h = await src.dir.getFileHandle(result.name, { create: true });
+  const mdir = await src.dir.getDirectoryHandle('MONTAGE', { create: true });
+  const h = await mdir.getFileHandle(result.name, { create: true });
   const w = await h.createWritable(); await w.write(result.blob); await w.close();
   result.handle = h;
-  $('#mgMsg').textContent = `Disimpan: ${src.job.outDir || ''}/${result.name}`; $('#mgMsg').className = 'msg ok';
+  const where = `${src.recName || ''}\\MONTAGE\\${result.name}`;
+  $('#mgInfo').textContent += ` · disimpan: ${where}`;
+  $('#mgMsg').textContent = `Siap & disimpan dalam folder output: ${where}. Tengok preview di bawah sebelum post.`;
+  $('#mgMsg').className = 'msg ok';
 }
 
 async function post(when) {

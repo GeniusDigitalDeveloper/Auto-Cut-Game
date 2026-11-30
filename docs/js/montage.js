@@ -153,7 +153,7 @@ async function makeSfx(sr) {
 }
 
 /** Campur bunyi game + lagu + sound effect jadi satu AudioBuffer stereo 48 kHz. */
-async function buildAudio(input, timeline, opts, musicBuffer, onStatus) {
+async function buildAudio(sources, timeline, opts, musicBuffer, onStatus) {
   const SR = 48000;
   const ctx = new OfflineAudioContext(2, Math.ceil(timeline.total * SR), SR);
   const master = ctx.createDynamicsCompressor();
@@ -161,14 +161,15 @@ async function buildAudio(input, timeline, opts, musicBuffer, onStatus) {
   const out = ctx.createGain(); out.gain.value = 0.85; // ruang kepala supaya tak pecah
   master.connect(out).connect(ctx.destination);
 
-  const aTrack = await input.getPrimaryAudioTrack();
-  if (aTrack && opts.gameVolume > 0 && await aTrack.canDecode()) {
-    const sink = new AudioBufferSink(aTrack);
+  if (opts.gameVolume > 0) {
+    const clipsIt = timeline.items.filter(x => x.type === 'clip');
     let i = 0;
-    for (const it of timeline.items.filter(x => x.type === 'clip')) {
-      onStatus?.(`Sediakan bunyi game ${++i}/${timeline.items.filter(x => x.type === 'clip').length}`);
+    for (const it of clipsIt) {
+      onStatus?.(`Sediakan bunyi game ${++i}/${clipsIt.length}`);
+      const src = await sources.get(it.seg);
+      if (!src.audio) continue;
       const parts = [];
-      for await (const wb of sink.buffers(it.seg.start, it.seg.end)) parts.push(wb);
+      for await (const wb of src.audio.buffers(it.seg.start, it.seg.end)) parts.push(wb);
       if (!parts.length) continue;
       const sr = parts[0].buffer.sampleRate;
       const first = parts[0].timestamp;
@@ -177,8 +178,8 @@ async function buildAudio(input, timeline, opts, musicBuffer, onStatus) {
       for (const p of parts) {
         const off = Math.round((p.timestamp - first) * sr);
         for (let ch = 0; ch < 2; ch++) {
-          const src = p.buffer.getChannelData(Math.min(ch, p.buffer.numberOfChannels - 1));
-          buf.getChannelData(ch).set(src.subarray(0, Math.max(0, Math.min(src.length, len - off))), off);
+          const d = p.buffer.getChannelData(Math.min(ch, p.buffer.numberOfChannels - 1));
+          buf.getChannelData(ch).set(d.subarray(0, Math.max(0, Math.min(d.length, len - off))), off);
         }
       }
       const node = ctx.createBufferSource(); node.buffer = buf;
@@ -239,6 +240,46 @@ function landscapeComposer(info) {
   };
 }
 
+// Klip yang dah dipotong (cth 1080x1920): penuhkan bingkai output; kalau nisbah lain, letak di tengah atas latar blur.
+function clipComposer(info, W, H) {
+  const c = new OffscreenCanvas(W, H);
+  const ctx = c.getContext('2d');
+  const bg = new OffscreenCanvas(48, Math.round(48 * H / W));
+  const bgx = bg.getContext('2d');
+  const same = Math.abs(info.width / info.height - W / H) < 0.04;
+  return (draw) => {
+    if (same) { draw(ctx, 0, 0, info.width, info.height, 0, 0, W, H); return c; }
+    draw(bgx, 0, 0, info.width, info.height, 0, 0, bg.width, bg.height);
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(bg, 0, 0, W, H);
+    ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.fillRect(0, 0, W, H);
+    const k = Math.min(W / info.width, H / info.height);
+    const dw = info.width * k, dh = info.height * k;
+    draw(ctx, 0, 0, info.width, info.height, (W - dw) / 2, (H - dh) / 2, dw, dh);
+    return c;
+  };
+}
+
+/** Sumber setiap bahagian: rakaman mentah (guna profil/layout) atau fail klip yang dah dipotong. */
+function makeSources({ file, info, profile, format, W, H }) {
+  const cache = new Map();
+  const open = async (f, raw) => {
+    if (cache.has(f)) return cache.get(f);
+    const input = new Input({ source: new BlobSource(f), formats: ALL_FORMATS });
+    const vtrack = await input.getPrimaryVideoTrack();
+    const atrack = await input.getPrimaryAudioTrack();
+    const inf = raw && info ? info : { width: await vtrack.getDisplayWidth(), height: await vtrack.getDisplayHeight() };
+    const entry = {
+      sink: new VideoSampleSink(vtrack),
+      audio: atrack && await atrack.canDecode() ? new AudioBufferSink(atrack) : null,
+      compose: raw ? (format === '16:9' ? landscapeComposer(inf) : makeComposer(profile, inf)) : clipComposer(inf, W, H),
+    };
+    cache.set(f, entry);
+    return entry;
+  };
+  return { get: (seg) => (seg.file ? open(seg.file, seg.mode !== 'clip') : open(file, true)) };
+}
+
 /* ================= render ================= */
 export async function renderMontage({ file, info, profile, segments, opts, musicBuffer, onProgress, signal }) {
   const o = { ...MONTAGE_DEFAULTS, ...opts };
@@ -247,8 +288,8 @@ export async function renderMontage({ file, info, profile, segments, opts, music
   if (!tl.items.some(i => i.type === 'clip')) throw new Error('Tiada bahagian kill untuk digabung');
   try { await document.fonts.load(`120px ${FONT}`); } catch { /* guna font ganti */ }
 
-  const input = new Input({ source: new BlobSource(file), formats: ALL_FORMATS });
-  const audio = await buildAudio(input, tl, o, musicBuffer, (m) => onProgress?.(0, m));
+  const sources = makeSources({ file, info, profile, format: o.format, W, H });
+  const audio = await buildAudio(sources, tl, o, musicBuffer, (m) => onProgress?.(0, m));
   if (signal?.aborted) throw new Cancelled();
 
   const fmt = await pickFormat(W, H);
@@ -264,9 +305,6 @@ export async function renderMontage({ file, info, profile, segments, opts, music
   await asrc.add(audio);
   asrc.close();
 
-  const vtrack = await input.getPrimaryVideoTrack();
-  const sink = new VideoSampleSink(vtrack);
-  const compose = o.format === '16:9' ? landscapeComposer(info) : makeComposer(profile, info);
   const still = new OffscreenCanvas(W, H); // bingkai terakhir untuk latar intro/outro
   const sctx = still.getContext('2d');
   const totalFrames = Math.ceil(tl.total * FPS);
@@ -374,8 +412,9 @@ export async function renderMontage({ file, info, profile, segments, opts, music
   // bingkai pertama sebagai latar intro
   {
     const first = tl.items.find(i => i.type === 'clip');
-    const s = await sink.getSample(first.seg.start);
-    if (s) { sctx.drawImage(compose((c, ...a) => s.draw(c, ...a)), 0, 0, W, H); s.close(); }
+    const src0 = await sources.get(first.seg);
+    const s = await src0.sink.getSample(first.seg.start);
+    if (s) { sctx.drawImage(src0.compose((c, ...a) => s.draw(c, ...a)), 0, 0, W, H); s.close(); }
   }
   const dateTxt = new Date().toLocaleDateString('ms-MY', { day: 'numeric', month: 'short', year: 'numeric' }).toUpperCase();
 
@@ -395,6 +434,7 @@ export async function renderMontage({ file, info, profile, segments, opts, music
         const n = Math.max(1, Math.round(dur * FPS));
         function* times() { for (let i = 0; i < n; i++) yield it.seg.start + i / FPS; }
         let i = 0;
+        const { sink, compose } = await sources.get(it.seg);
         for await (const s of sink.samplesAtTimestamps(times())) {
           const t = it.outStart + i / FPS;
           i++;
