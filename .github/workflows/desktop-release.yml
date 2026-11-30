@@ -1,16 +1,21 @@
 # Bina Auto Cut Game .exe (Windows) dan terbitkan di GitHub Releases.
-# App yang dah dipasang akan auto update daripada release terbaru.
-# Cara keluarkan versi baru: naikkan "version" dalam desktop/package.json,
-# commit, kemudian push tag yang sama, cth: git tag v0.2.1 && git push origin v0.2.1
+# Berjalan sendiri setiap kali website (docs/) atau desktop/ dikemas kini di main.
+# Versi = <major.minor dalam desktop/package.json>.<nombor run>, jadi setiap build
+# ialah versi baru dan app yang dah dipasang akan auto update.
 name: Desktop release
 
 on:
   push:
-    tags: ['v*']
+    branches: [main]
+    paths: ['docs/**', 'desktop/**', '.github/workflows/desktop-release.yml']
   workflow_dispatch:
 
 permissions:
   contents: write
+
+concurrency:
+  group: desktop-release
+  cancel-in-progress: false
 
 jobs:
   windows:
@@ -18,15 +23,31 @@ jobs:
     defaults:
       run:
         working-directory: desktop
+        shell: bash
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: desktop/package-lock.json
       - run: npm ci
-      - name: Build & publish
+      - name: Tetapkan versi
+        id: ver
+        run: |
+          BASE=$(node -p "require('./package.json').version.split('.').slice(0,2).join('.')")
+          VER="$BASE.${{ github.run_number }}"
+          npm version "$VER" --no-git-tag-version --allow-same-version
+          echo "version=$VER" >> "$GITHUB_OUTPUT"
+      - name: Cipta release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="v${{ steps.ver.outputs.version }}"
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" \
+            --target "$GITHUB_SHA" --title "Auto Cut Game ${{ steps.ver.outputs.version }}" \
+            --notes "Muat turun **Auto-Cut-Game-Setup.exe** dan pasang. App yang dah dipasang akan update sendiri."
+      - name: Bina & muat naik exe
         run: npx electron-builder --win nsis --publish always
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
