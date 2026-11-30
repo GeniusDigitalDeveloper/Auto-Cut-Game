@@ -1,15 +1,21 @@
 ---
 name: long-document-summary
-description: Summarise a long document into key points, action items and a simple explanation. Use when the user asks for this kind of task (BM/EN).
+description: Ringkaskan dokumen panjang (PDF, laporan, kontrak, transkrip, artikel) dengan perkara utama, tindakan dan penjelasan mudah. Guna bila pengguna minta "ringkaskan", "summary", "rumuskan dokumen" atau beri fail panjang.
 ---
 
-# 2. Long Document Summary
+# Long Document Summary (Prompt #2)
 
-## Base prompt
-> Summarize this document with key points, action items, and a simple explanation.
+Prompt asal: "Summarize this document with key points, action items, and a simple explanation."
 
-## How to apply
-- Fill every `[placeholder]` from the user's request; if missing, infer sensibly or ask once.
-- Reply in the user's language (Bahasa Melayu or English); keep tone practical, not generic.
-- Adapt depth/format to the context of the current repo/project instead of following the prompt rigidly.
-- Finish with a concrete next step.
+## Langkah
+1. Baca keseluruhan dokumen (untuk PDF panjang, baca ikut bahagian). Jangan ringkaskan apa yang belum dibaca.
+2. Kenal pasti jenis dokumen dan tujuannya.
+3. Ambil perkara utama, keputusan, angka, tarikh akhir dan siapa bertanggungjawab.
+4. Tulis dalam bahasa yang pengguna guna (Bahasa Melayu jika pengguna tulis BM).
+
+## Format jawapan
+- **TL;DR** (1–2 ayat)
+- **Perkara utama** (5–10 bullet, ikut kepentingan, rujuk halaman/seksyen)
+- **Tindakan (action items)** — senarai semak: tindakan, siapa, bila
+- **Penjelasan mudah** — terangkan macam kepada orang yang tiada latar belakang
+- **Perkara perlu perhatian** (risiko, klausa penting, perkara samar)

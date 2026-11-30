@@ -1,15 +1,20 @@
 ---
 name: social-media-content
-description: Create 10 engaging social posts with hooks, captions and hashtags. Use when the user asks for this kind of task (BM/EN).
+description: Cipta 10 post media sosial yang menarik untuk sesuatu topik lengkap dengan hook, caption dan hashtag. Guna bila pengguna minta "caption", "post media sosial", "konten FB/IG/TikTok", "hashtag" atau idea post.
 ---
 
-# 7. Social Media Content
+# Social Media Content (Prompt #7)
 
-## Base prompt
-> Create 10 engaging social media posts for [your topic] with hooks, captions, and hashtags.
+Prompt asal: "Create 10 engaging social media posts for [your topic] with hooks, captions, and hashtags."
 
-## How to apply
-- Fill every `[placeholder]` from the user's request; if missing, infer sensibly or ask once.
-- Reply in the user's language (Bahasa Melayu or English); keep tone practical, not generic.
-- Adapt depth/format to the context of the current repo/project instead of following the prompt rigidly.
-- Finish with a concrete next step.
+## Langkah
+1. Fahami topik, audiens, nada (santai / dakwah / profesional) dan platform.
+2. Untuk brand ustazizzul, ikut gaya caption sedia ada dan ingat post Metricool mesti ke kelima-lima platform (skill `template-mcp`).
+3. Variasikan jenis post: tips, soalan, cerita, fakta, petikan, mitos vs fakta, sebelum/selepas, CTA jualan.
+
+## Format jawapan
+Untuk setiap post (1–10):
+- **Hook** (baris pertama, ≤ 10 patah perkataan, buat orang berhenti scroll)
+- **Caption** (2–6 baris pendek, ada CTA)
+- **Hashtag** (5–10, campuran popular + niche)
+- **Format dicadangkan** (Reel / Carousel / Post / Thread) dan platform terbaik

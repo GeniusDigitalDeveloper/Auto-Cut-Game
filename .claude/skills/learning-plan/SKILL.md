@@ -1,15 +1,20 @@
 ---
 name: learning-plan
-description: Create a step-by-step learning plan from beginner to advanced. Use when the user asks for this kind of task (BM/EN).
+description: Bina pelan pembelajaran langkah demi langkah untuk kuasai sesuatu kemahiran dari peringkat permulaan hingga mahir. Guna bila pengguna minta "pelan belajar", "roadmap belajar", "macam mana nak belajar", "learning plan" atau nak kuasai skill baru.
 ---
 
-# 14. Learning Plan
+# Learning Plan (Prompt #14)
 
-## Base prompt
-> Create a step-by-step learning plan to master [your skill] from beginner to advanced level.
+Prompt asal: "Create a step-by-step learning plan to master [your skill] from beginner to advanced level."
 
-## How to apply
-- Fill every `[placeholder]` from the user's request; if missing, infer sensibly or ask once.
-- Reply in the user's language (Bahasa Melayu or English); keep tone practical, not generic.
-- Adapt depth/format to the context of the current repo/project instead of following the prompt rigidly.
-- Finish with a concrete next step.
+## Langkah
+1. Tanya/andaikan: tahap semasa, masa seminggu, matlamat akhir, gaya belajar dan bajet.
+2. Bahagikan kepada peringkat: Asas → Pertengahan → Mahir.
+3. Setiap peringkat mesti ada projek praktikal, bukan teori sahaja.
+
+## Format jawapan
+- **Matlamat & anggaran tempoh**
+- **Peringkat 1 / 2 / 3** — untuk setiap satu: topik, sumber (percuma dulu), projek praktikal, tanda sudah lulus peringkat
+- **Jadual mingguan** (jadual: Minggu | Fokus | Tugasan | Jam)
+- **Kesilapan biasa** dan cara elak
+- **Langkah pertama hari ini**

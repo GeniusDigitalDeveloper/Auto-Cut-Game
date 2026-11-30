@@ -1,15 +1,22 @@
 ---
 name: presentation-maker
-description: Create a professional slide-by-slide presentation with key points and speaker notes. Use when the user asks for this kind of task (BM/EN).
+description: Cipta pembentangan profesional slaid demi slaid untuk sesuatu topik dengan poin utama dan nota penceramah. Guna bila pengguna minta "slide", "pembentangan", "presentation", "deck" atau "pitch deck".
 ---
 
-# 13. Presentation Maker
+# Presentation Maker (Prompt #13)
 
-## Base prompt
-> Create a professional slide-by-slide presentation on [your topic] with key points and speaker notes.
+Prompt asal: "Create a professional slide-by-slide presentation on [your topic] with key points and speaker notes."
 
-## How to apply
-- Fill every `[placeholder]` from the user's request; if missing, infer sensibly or ask once.
-- Reply in the user's language (Bahasa Melayu or English); keep tone practical, not generic.
-- Adapt depth/format to the context of the current repo/project instead of following the prompt rigidly.
-- Finish with a concrete next step.
+## Langkah
+1. Kenal pasti topik, audiens, tujuan (memaklum, meyakinkan, mengajar), durasi dan bilangan slaid (lalai 10–12).
+2. Satu slaid = satu idea. Maksimum 3–5 bullet pendek setiap slaid.
+3. Jika jenis artifak Slides atau skill `pptx` tersedia dan pengguna mahukan fail, gunakannya; jika tidak, beri rangka teks.
+
+## Format jawapan
+Untuk setiap slaid:
+- **Slaid N — Tajuk**
+- Poin utama (bullet)
+- Cadangan visual (carta, gambar, ikon)
+- **Nota penceramah** (apa yang perlu disebut, 30–60 saat)
+
+Struktur lalai: Tajuk → Masalah/konteks → Poin utama → Bukti/data → Penyelesaian → Ringkasan → CTA/Soal jawab.

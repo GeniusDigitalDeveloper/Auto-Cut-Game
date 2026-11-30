@@ -1,15 +1,19 @@
 ---
 name: email-writer
-description: Write a professional, persuasive email with clear subject line and CTA. Use when the user asks for this kind of task (BM/EN).
+description: Tulis email profesional dan meyakinkan untuk sesuatu tujuan dengan subject line jelas dan call to action. Guna bila pengguna minta "tulis email", "draft email", "email jualan", "email follow-up" atau surat rasmi melalui email.
 ---
 
-# 9. Email Writer
+# Email Writer (Prompt #9)
 
-## Base prompt
-> Write a professional and persuasive email for [your purpose] with a clear subject line and call to action.
+Prompt asal: "Write a professional and persuasive email for [your purpose] with a clear subject line and call to action."
 
-## How to apply
-- Fill every `[placeholder]` from the user's request; if missing, infer sensibly or ask once.
-- Reply in the user's language (Bahasa Melayu or English); keep tone practical, not generic.
-- Adapt depth/format to the context of the current repo/project instead of following the prompt rigidly.
-- Finish with a concrete next step.
+## Langkah
+1. Kenal pasti penerima, hubungan (baru / sedia ada), tujuan, nada dan bahasa.
+2. Satu email = satu tujuan dan satu CTA utama.
+3. Ringkas: perenggan pendek, poin penting di atas.
+4. Jangan hantar email sendiri — beri draf sahaja kecuali pengguna jelas minta hantar.
+
+## Format jawapan
+- **3 pilihan subject line** (≤ 50 aksara)
+- **Email**: salam → konteks (1 ayat) → nilai/sebab → butiran → CTA jelas (tindakan + tarikh) → penutup & tandatangan
+- **Versi follow-up ringkas** (jika sesuai)
