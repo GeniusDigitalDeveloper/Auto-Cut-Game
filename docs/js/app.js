@@ -2,7 +2,7 @@
 import { buildClips, buildGames, recordingStart, safeName, stamp } from './events.js';
 import { Cancelled, FolderSink, MemorySink, cutFull, cutShort, fmt, frameAt, makeComposer, probe, scanVideo } from './engine.js';
 import { prepCrop } from './ocr.js';
-import { ensurePermission, loadHandle, saveHandle } from './handles.js';
+import { ensurePermission, loadHandle, nextName, saveHandle } from './handles.js';
 import { autopostBusy, enqueueFromJob, initAutopost } from './autopost.js';
 import { addMontageSource, hasMontageSource, initMontage, montageBusy, montageKeepAlive, openMontage } from './montage-ui.js';
 
@@ -55,6 +55,7 @@ const DEFAULT_PROFILES = {
 };
 const DEFAULTS = {
   sample_fps: 2, result_every: 3, yt_min_kills: 10, make_full_games: true, make_short_kills: true, output_mode: 'montage', quality: 'high',
+  name_clip: 'AUTO CUT {n}', name_full: 'AUTO CUT YOUTUBE {n}',
   clip: { types: { solo: true, double: true, triple: true, maniac: true, savage: true, best: true },
     pre_seconds: 8, post_seconds: 3, min_length: 4, max_length: 60, merge_gap: 6 },
   active_profile: 'OBS 16:9 + facecam',
@@ -275,27 +276,28 @@ async function runJob(job) {
     const fullGames = o.make_full_games ? games.filter(g => minK === 0 || g.kills.length >= minK) : [];
     const base = recordingStart(file.name, file.lastModified, info.duration);
     const recName = safeName(file.name.replace(/\.[^.]+$/, ''));
-    const dir = OUT_DIR && job.folder === OUT_DIR.name ? await OUT_DIR.getDirectoryHandle(recName, { create: true }) : null;
+    // Semua video terus dalam folder output yang dipilih (cth AUTOCUT), nama ikut turutan templat.
+    const dir = OUT_DIR && job.folder === OUT_DIR.name ? OUT_DIR : null;
     const sink = dir ? new FolderSink(dir) : new MemorySink();
-    job.outDir = dir ? `${OUT_DIR.name}/${recName}` : null;
+    job.outDir = dir ? OUT_DIR.name : null;
 
     job.clipData = clips.map(c => ({ killTimes: c.killTimes, label: c.label, game: c.game, start: c.start, end: c.end }));
     const montageMode = o.output_mode !== 'clips' && clips.length > 0;
-    if (montageMode) addMontageSource({ job, file, info, profile, clips, recName, dir }, { open: true, musicUrl: o.music_url || '' });
+    if (montageMode) addMontageSource({ job, file, info, profile, clips, recName, dir, nameTpl: S.name_clip }, { open: true, musicUrl: o.music_url || '' });
     const cutList = montageMode ? [] : clips;
     const total = Math.max(1, cutList.length + fullGames.length);
     let done = 0;
     setJob(job, { status: 'cutting', progress: 0, message: `Potong ${cutList.length} klip + ${fullGames.length} full game...` });
     for (const c of cutList) {
-      const name = safeName(`${stamp(base, c.killTimes[0] - info.start)} ${c.label} - Game ${c.game}`);
-      const res = await cutShort(file, info, c, profile, S.quality, sink, 'CLIP SHORT KILL', name,
+      const name = safeName(await nextName(dir, S.name_clip));
+      const res = await cutShort(file, info, c, profile, S.quality, sink, null, name,
         (p) => setJob(job, { progress: (done + p) / total, message: `Potong ${done + 1}/${total}: ${c.label}` }), signal);
       job.outputs.push({ ...res, type: 'short', label: c.label, game: c.game, start: c.start, end: c.end });
       done++; persist();
     }
     for (const g of fullGames) {
-      const name = safeName(`${stamp(base, g.start - info.start)} Game ${g.index} - ${g.kills.length} KILL${g.result ? ' ' + g.result : ''}`);
-      const res = await cutFull(file, info, g.start, g.end, sink, 'YT FULL GAME', name,
+      const name = safeName(await nextName(dir, S.name_full));
+      const res = await cutFull(file, info, g.start, g.end, sink, null, name,
         (p) => setJob(job, { progress: (done + p) / total, message: `Potong ${done + 1}/${total}: full Game ${g.index}` }), signal);
       job.outputs.push({ ...res, type: 'full', label: `Game ${g.index}`, game: g.index, start: g.start, end: g.end, kills: g.kills.length, result: g.result || '' });
       done++; persist();
@@ -304,8 +306,9 @@ async function runJob(job) {
     const notes = [`Sumber: ${file.name}`, `Profil: ${job.profile}`, `Game dijumpai: ${games.length}`, '',
       ...games.map(g => `Game ${g.index}: ${g.kills.length} kill · ${g.result || '-'} · ${fmt(g.start)}-${fmt(g.end)}`), '',
       `Klip short: ${clips.length} · Full game (>= ${minK} kill): ${fullGames.length}`, ...job.warnings.map(w => '! ' + w)].join('\r\n');
-    const n1 = await sink.text(null, '_CARA KLIP.txt', notes);
-    const n2 = await sink.text(null, 'scan.json', JSON.stringify({ scan, games: job.games, clips }, null, 1));
+    // Nota & data scan dalam subfolder _data supaya folder utama hanya ada video.
+    const n1 = await sink.text('_data', `${recName} - CARA KLIP.txt`, notes);
+    const n2 = await sink.text('_data', `${recName} - scan.json`, JSON.stringify({ scan, games: job.games, clips }, null, 1));
     if (n1?.url) job.extras = [n1, n2];
     setJob(job, { status: 'done', progress: 1, finished: Date.now(), montage: montageMode,
       message: montageMode
@@ -338,22 +341,23 @@ function killDataOf(j) {
 async function remontage(job) {
   if (!job) return;
   // 1) Guna klip yang dah dipotong dalam folder output (AUTOCUT) — tiada pilih fail.
-  const shorts = (job.outputs || []).filter(o => o.type === 'short' && o.folder);
+  const shorts = (job.outputs || []).filter(o => o.type === 'short' && 'folder' in o);
   const dir = await getOutDir(true);
   if (dir && shorts.length) {
     try {
-      const recName = job.outDir ? job.outDir.split('/').slice(1).join('/') : safeName(job.source.replace(/\.[^.]+$/, ''));
-      const recDir = await dir.getDirectoryHandle(recName);
+      const recName = job.outDir && job.outDir.includes('/') ? job.outDir.split('/').slice(1).join('/') : safeName(job.source.replace(/\.[^.]+$/, ''));
       const pre = +(job.options?.clip?.pre_seconds ?? 8), post = +(job.options?.clip?.post_seconds ?? 3);
       const clipFiles = [];
       for (const o of shorts) {
         try {
-          const f = await (await (await recDir.getDirectoryHandle(o.folder)).getFileHandle(o.name)).getFile();
+          // Versi baru: terus dalam folder output. Versi lama: <rakaman>/CLIP SHORT KILL/.
+          const holder = o.folder ? await (await dir.getDirectoryHandle(recName)).getDirectoryHandle(o.folder) : dir;
+          const f = await (await holder.getFileHandle(o.name)).getFile();
           clipFiles.push({ file: f, label: o.label, game: o.game, start: o.start, end: o.end, pre, post });
         } catch { /* fail dah dipadam: langkau */ }
       }
       if (clipFiles.length) {
-        addMontageSource({ job, clipFiles, recName, dir: recDir }, { open: true });
+        addMontageSource({ job, clipFiles, recName, dir, nameTpl: S.name_clip }, { open: true });
         renderJobs();
         return;
       }
@@ -373,8 +377,7 @@ async function remontage(job) {
       if (lastKill > info.duration + 2 && !confirm(`Fail ni cuma ${fmt(info.duration)} panjang, tapi kill terakhir dalam rakaman asal pada ${fmt(lastKill)}. Mungkin ini fail lain. Teruskan juga? (kill di luar tempoh akan dilangkau)`)) return;
       const profile = S.profiles[job.profile] || S.profiles[S.active_profile];
       const recName = safeName(file.name.replace(/\.[^.]+$/, ''));
-      const d = dir ? await dir.getDirectoryHandle(recName, { create: true }) : null;
-      addMontageSource({ job, file, info, profile, clips: killDataOf(job), recName, dir: d }, { open: true });
+      addMontageSource({ job, file, info, profile, clips: killDataOf(job), recName, dir, nameTpl: S.name_clip }, { open: true });
       renderJobs();
     } catch (e) { alert('Tak dapat buka rakaman: ' + e.message); }
   });
@@ -614,10 +617,14 @@ function fillSettings() {
   $('#setFps').value = String(Math.round(S.sample_fps));
   $('#setQuality').value = S.quality;
   $('#setMax').value = S.clip.max_length;
+  $('#setNameClip').value = S.name_clip; $('#setNameFull').value = S.name_full;
 }
 $('#setSave').addEventListener('click', () => {
   S.sample_fps = +$('#setFps').value; S.quality = $('#setQuality').value;
   S.clip.max_length = +$('#setMax').value || 60;
+  const tplOk = (v, d) => { v = (v || '').trim() || d; return v.includes('{n}') ? v : v + ' {n}'; };
+  S.name_clip = tplOk($('#setNameClip').value, 'AUTO CUT {n}'); S.name_full = tplOk($('#setNameFull').value, 'AUTO CUT YOUTUBE {n}');
+  fillSettings();
   saveSettings(); say($('#setMsg'), 'Disimpan.', 'ok');
 });
 $('#setReset').addEventListener('click', () => {

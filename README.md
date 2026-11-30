@@ -41,8 +41,11 @@ Buka website dengan **Google Chrome** atau **Microsoft Edge** di PC/laptop.
 3. Pilih profil, kemudian tanda jenis klip yang nak dibuat.
 4. Tekan **Mula potong**. Biarkan tab terbuka; website jaga skrin supaya tak tidur.
 
-Nama fail ikut masa sebenar rakaman (diambil dari nama fail OBS), contoh:
-`2026-11-09 19-40-30 SAVAGE - Game 1.mp4`
+Semua video disimpan terus dalam folder output dengan nama berturutan (boleh ubah di **Settings**):
+- Video edit / montage / klip: `AUTO CUT 1.mp4`, `AUTO CUT 2.mp4`, ...
+- Full game YouTube: `AUTO CUT YOUTUBE 1.mp4`, `AUTO CUT YOUTUBE 2.mp4`, ...
+
+Nota dan data scan disimpan dalam subfolder `_data`.
 
 ## Montage (semua kill jadi satu video)
 Dalam **Clip Maker**, pilih mod **Montage** (default). Selepas scan, tab **Montage** terbuka:

@@ -42,3 +42,24 @@ export async function ensurePermission(handle, ask = true) {
     return ask ? (await handle.requestPermission(opt)) === 'granted' : false;
   } catch { return false; }
 }
+
+/**
+ * Nama fail ikut turutan dari templat, cth "AUTO CUT {n}" -> "AUTO CUT 4" kalau 1-3 dah ada
+ * dalam folder. Tanpa folder (mod muat turun), guna kaunter dalam browser.
+ */
+export async function nextName(dir, template) {
+  let tpl = String(template || 'AUTO CUT {n}').trim();
+  if (!tpl.includes('{n}')) tpl += ' {n}';
+  const esc = tpl.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace('\\{n\\}', '(\\d+)');
+  const re = new RegExp(`^${esc}\\.[A-Za-z0-9]+$`, 'i');
+  let max = 0;
+  if (dir) {
+    try { for await (const [n] of dir.entries()) { const m = n.match(re); if (m) max = Math.max(max, +m[1]); } } catch { /* abaikan */ }
+  }
+  const key = 'acg.counter.' + tpl;
+  let saved = 0;
+  try { saved = +localStorage.getItem(key) || 0; } catch { /* abaikan */ }
+  const n = Math.max(max, dir ? 0 : saved) + 1;
+  try { localStorage.setItem(key, String(Math.max(n, saved))); } catch { /* abaikan */ }
+  return tpl.replace('{n}', String(n));
+}

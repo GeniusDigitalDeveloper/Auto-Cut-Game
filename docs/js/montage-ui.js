@@ -1,6 +1,7 @@
 // Editor montage: pilih bahagian kill, lagu, effect -> render -> preview -> simpan / post.
 import { MONTAGE_DEFAULTS, buildSegments, decodeMusic, planTimeline, renderMontage } from './montage.js';
 import { addManualPosts, HAS_DESKTOP } from './autopost.js';
+import { nextName } from './handles.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -157,6 +158,12 @@ async function doRender() {
     $('#mgMsg').textContent = 'Siap! Tengok preview di bawah sebelum post.'; $('#mgMsg').className = 'msg ok';
     if (src.dir) {
       try { await saveToFolder(); } catch (e) { $('#mgMsg').textContent += ` (Tak dapat simpan ke folder: ${e.message})`; }
+    } else {
+      result.name = `${await nextName(null, src.nameTpl || 'AUTO CUT {n}')}.${result.ext}`;
+      $('#mgDownload').download = result.name;
+      const out = (src.job.outputs || []).find(o => o.url === result.url);
+      if (out) out.name = result.name;
+      $('#mgInfo').textContent = $('#mgInfo').textContent.replace(/^[^·]+/, result.name + ' ');
     }
     src.job.outputs = src.job.outputs || [];
     src.job.outputs.push({ type: 'montage', label: `Montage ${r.kills} kill`, game: '-', start: 0, end: r.duration, name: result.name, url: result.url, size: r.blob.size });
@@ -175,13 +182,18 @@ async function doRender() {
 async function saveToFolder() {
   const src = SOURCES.get(current);
   if (!result || !src?.dir) return;
-  const mdir = await src.dir.getDirectoryHandle('MONTAGE', { create: true });
-  const h = await mdir.getFileHandle(result.name, { create: true });
+  // Terus dalam folder output, nama ikut turutan: AUTO CUT 1, AUTO CUT 2, ...
+  const name = `${await nextName(src.dir, src.nameTpl || 'AUTO CUT {n}')}.${result.ext}`;
+  const h = await src.dir.getFileHandle(name, { create: true });
   const w = await h.createWritable(); await w.write(result.blob); await w.close();
   result.handle = h;
-  const where = `${src.recName || ''}\\MONTAGE\\${result.name}`;
-  $('#mgInfo').textContent += ` · disimpan: ${where}`;
-  $('#mgMsg').textContent = `Siap & disimpan dalam folder output: ${where}. Tengok preview di bawah sebelum post.`;
+  const out = (src.job.outputs || []).find(o => o.url === result.url);
+  if (out) { out.name = name; out.handle = h; window.dispatchEvent(new CustomEvent('acg:jobs-changed')); }
+  result.name = name;
+  $('#mgDownload').download = name;
+  const where = `${src.dir.name}\\${name}`;
+  $('#mgInfo').textContent = `${name} · ${fmt(result.duration)} · ${(result.blob.size / 1e6).toFixed(1)} MB · disimpan: ${where}`;
+  $('#mgMsg').textContent = `Siap & disimpan: ${where}. Tengok preview di bawah sebelum post.`;
   $('#mgMsg').className = 'msg ok';
 }
 
