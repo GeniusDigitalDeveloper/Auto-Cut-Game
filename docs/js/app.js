@@ -2,7 +2,7 @@
 import { buildClips, buildGames, recordingStart, safeName, stamp } from './events.js';
 import { Cancelled, FolderSink, MemorySink, cutFull, cutShort, fmt, frameAt, makeComposer, probe, scanVideo } from './engine.js';
 import { prepCrop } from './ocr.js';
-import { enqueueFromJob, initAutopost } from './autopost.js';
+import { autopostBusy, enqueueFromJob, initAutopost } from './autopost.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -522,6 +522,15 @@ fillMaker(); fillSettings();
 $('#calProfile').value = S.active_profile; loadCalProfile();
 $('#pills').innerHTML = `<span class="pill ${HAS_WEBCODECS ? '' : 'bad'}">WebCodecs</span><span class="pill">OCR offline</span><span class="pill">Rakaman diproses di PC</span>`;
 renderJobs();
+
+// Update live (app Windows): versi baru website dimuat turun di belakang; muat semula
+// sendiri bila tiada video sedang dipotong atau dipost.
+let pendingReload = false;
+function maybeReload() {
+  if (pendingReload && !JOBS.some(j => ACTIVE.includes(j.status)) && !autopostBusy()) location.reload();
+}
+window.acgDesktop?.onSiteUpdate?.(() => { pendingReload = true; maybeReload(); });
+setInterval(maybeReload, 5000);
 
 // Untuk ujian automatik.
 window.__acg = { addFiles, get jobs() { return JOBS; }, setOutDir: (d) => { OUT_DIR = d; } };

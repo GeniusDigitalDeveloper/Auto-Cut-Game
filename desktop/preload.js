@@ -9,5 +9,6 @@ contextBridge.exposeInMainWorld('acgDesktop', {
   openInChrome: (url) => ipcRenderer.invoke('acg:openInChrome', url),
   upload: (job) => ipcRenderer.invoke('acg:upload', job),
   onLog: (cb) => ipcRenderer.on('acg:log', (_e, msg) => cb(msg)),
+  onSiteUpdate: (cb) => ipcRenderer.on('acg:siteUpdated', (_e, sha) => cb(sha)),
   version: () => ipcRenderer.invoke('acg:version'),
 });

@@ -26,6 +26,7 @@
       "main.js",
       "preload.js",
       "autopost.js",
+      "liveupdate.js",
       "package.json"
     ],
     "extraResources": [

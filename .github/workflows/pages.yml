@@ -4,7 +4,7 @@ name: Website (GitHub Pages)
 on:
   push:
     branches: [main]
-    paths: ['docs/**', '.github/workflows/pages.yml']
+    paths: ['docs/**', 'extension/**', '.github/workflows/pages.yml', '.github/scripts/site-manifest.mjs']
   workflow_dispatch:
 
 permissions:
@@ -20,8 +20,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
       - name: Push docs/ ke gh-pages
         run: |
+          cp -r extension docs/ext
+          # Versi extension naik setiap deploy supaya extension yang dipasang muat semula sendiri.
+          node -e "const f='docs/ext/manifest.json',m=require('./'+f);m.version='1.0.${{ github.run_number }}';require('fs').writeFileSync(f,JSON.stringify(m,null,2))"
+          node .github/scripts/site-manifest.mjs docs "${GITHUB_SHA::12}"
           cd docs
           git init -q -b gh-pages
           git config user.name "github-actions[bot]"

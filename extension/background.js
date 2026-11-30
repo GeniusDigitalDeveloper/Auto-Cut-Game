@@ -41,9 +41,14 @@ async function poll() {
   try {
     const ping = await api('/ping');
     // App dah update extension di cakera: muat semula diri supaya guna versi baru.
+    // Had sekali setiap 5 minit supaya tak berulang kalau folder lain dimuatkan.
     if (ping.extVersion && ping.extVersion !== chrome.runtime.getManifest().version) {
-      chrome.runtime.reload();
-      return;
+      const { lastReload = 0 } = await chrome.storage.local.get('lastReload');
+      if (Date.now() - lastReload > 5 * 60000) {
+        await chrome.storage.local.set({ lastReload: Date.now() });
+        chrome.runtime.reload();
+        return;
+      }
     }
     const [accounts, tiktok] = await Promise.all([googleAccounts(ping.accountsUrl), tiktokLoggedIn()]);
     await api('/hello', { version: chrome.runtime.getManifest().version, accounts, tiktok });

@@ -8,6 +8,7 @@ const path = require('path');
 const { pathToFileURL } = require('url');
 const { autoUpdater } = require('electron-updater');
 const autopost = require('./autopost');
+const liveupdate = require('./liveupdate');
 
 // app://site/... = folder website. Skema "secure" supaya WebCodecs, Worker dan
 // File System Access berfungsi sama seperti di website.
@@ -23,6 +24,8 @@ const SITE_DIR = app.isPackaged
 if (!app.requestSingleInstanceLock()) app.quit();
 
 let win = null;
+let live = null; // update live website + extension (lihat liveupdate.js)
+const winTitle = () => `Auto Cut Game ${app.getVersion()}${live && live.active ? ' · web ' + live.active.sha.slice(0, 7) : ''}`;
 
 function createWindow() {
   win = new BrowserWindow({
@@ -31,7 +34,7 @@ function createWindow() {
     minWidth: 960,
     minHeight: 640,
     backgroundColor: '#070b1a',
-    title: `Auto Cut Game ${app.getVersion()}`,
+    title: winTitle(),
     autoHideMenuBar: true,
     webPreferences: { contextIsolation: true, sandbox: true, backgroundThrottling: false, preload: path.join(__dirname, 'preload.js') },
   });
@@ -61,20 +64,24 @@ function setupUpdates() {
     if (response === 0) autoUpdater.quitAndInstall();
   });
   autoUpdater.on('error', (err) => console.error('Auto update:', err?.message || err));
-  autoUpdater.checkForUpdates().catch(() => {});
-  // Semak semula setiap 3 jam kalau app dibiar terbuka lama.
-  setInterval(() => autoUpdater.checkForUpdates().catch(() => {}), 3 * 60 * 60 * 1000);
+  // Teras app (jarang berubah): semak setiap 10 minit; muat turun hanya bahagian yang
+  // berubah (blockmap). Paparan & logik pula dikemas kini live setiap minit (liveupdate.js).
+  const check = () => autoUpdater.checkForUpdates().catch(() => {});
+  check();
+  setInterval(check, 10 * 60 * 1000);
 }
 
 /* ---------- autopost (melalui extension Chrome) & fail ---------- */
 const TEMP_DIR = path.join(app.getPath('temp'), 'auto-cut-game');
 const EXT_SRC = app.isPackaged ? path.join(process.resourcesPath, 'extension') : path.join(__dirname, '..', 'extension');
 const EXT_DIR = path.join(app.getPath('userData'), 'chrome-extension');
-const extVersion = () => { try { return JSON.parse(fs.readFileSync(path.join(EXT_SRC, 'manifest.json'), 'utf8')).version; } catch { return ''; } };
+const bundledExtVersion = () => { try { return JSON.parse(fs.readFileSync(path.join(EXT_SRC, 'manifest.json'), 'utf8')).version; } catch { return ''; } };
+const extVersion = () => (live && live.active && live.active.ext) || bundledExtVersion();
 
 // Salin extension ke folder tetap. Chrome muat dari sini; bila app update, extension
 // nampak versi baru melalui /api/ping dan muat semula dirinya sendiri.
 function syncExtension() {
+  if (live && live.active && live.active.ext) return; // versi live dah disalin oleh liveupdate.js
   try {
     fs.mkdirSync(EXT_DIR, { recursive: true });
     for (const f of fs.readdirSync(EXT_SRC)) fs.copyFileSync(path.join(EXT_SRC, f), path.join(EXT_DIR, f));
@@ -92,7 +99,7 @@ function findChrome() {
 
 function setupIpc() {
   const log = (m) => { if (win && !win.isDestroyed()) win.webContents.send('acg:log', m); };
-  autopost.start({ log, extVersion: extVersion() });
+  autopost.start({ log, extVersion });
   ipcMain.handle('acg:version', () => app.getVersion());
   ipcMain.handle('acg:status', () => autopost.status());
   ipcMain.handle('acg:installExtension', () => {
@@ -126,11 +133,23 @@ app.on('second-instance', () => {
 });
 
 app.whenReady().then(() => {
-  protocol.handle('app', (req) => {
+  live = liveupdate.create({
+    cacheRoot: path.join(app.getPath('userData'), 'site-cache'),
+    bundledSite: SITE_DIR,
+    extDir: EXT_DIR,
+    onUpdate: (v) => {
+      if (win && !win.isDestroyed()) { win.setTitle(winTitle()); win.webContents.send('acg:siteUpdated', v.sha); }
+    },
+  });
+  protocol.handle('app', async (req) => {
+    const root = live.siteDir();
     const { pathname } = new URL(req.url);
-    const file = path.normalize(path.join(SITE_DIR, decodeURIComponent(pathname)));
-    if (!file.startsWith(SITE_DIR)) return new Response('Not found', { status: 404 });
-    return net.fetch(pathToFileURL(file).toString());
+    const file = path.normalize(path.join(root, decodeURIComponent(pathname)));
+    if (!file.startsWith(root)) return new Response('Not found', { status: 404 });
+    const r = await net.fetch(pathToFileURL(file).toString());
+    const headers = new Headers(r.headers);
+    headers.set('Cache-Control', 'no-store');
+    return new Response(r.body, { status: r.status, headers });
   });
   // Benarkan pilih folder output, wake lock dan notifikasi tanpa soalan tambahan.
   session.defaultSession.setPermissionRequestHandler((_wc, permission, cb) => {
@@ -140,6 +159,7 @@ app.whenReady().then(() => {
   setupIpc();
   createWindow();
   setupUpdates();
+  live.startPolling();
 });
 
 app.on('window-all-closed', () => app.quit());

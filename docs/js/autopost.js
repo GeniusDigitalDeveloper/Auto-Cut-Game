@@ -47,6 +47,7 @@ export async function enqueueFromJob(job) {
 
 /* ---------- pelari jadual ---------- */
 let busy = false;
+export const autopostBusy = () => busy;
 const logLines = [];
 function log(m) {
   logLines.push(`${new Date().toLocaleTimeString('ms-MY')} ${m}`);

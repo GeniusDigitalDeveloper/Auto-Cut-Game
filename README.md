@@ -73,6 +73,10 @@ Video dinyahkod dan dikod semula guna **WebCodecs** (GPU) melalui [Mediabunny](h
 ## Hos sendiri (GitHub Pages)
 Workflow "Website (GitHub Pages)" menyalin `docs/` ke branch `gh-pages` setiap kali `main` dikemas kini; Pages diterbitkan dari branch itu.
 
+## Update automatik
+- **Paparan & logik app** (website dalam exe) dan **extension Chrome**: app semak setiap minit, muat turun versi baru (~100 KB) dan muat semula sendiri dalam beberapa saat, bila tiada video sedang dipotong atau dipost.
+- **Teras exe** (jarang berubah): disemak setiap 10 minit melalui GitHub Releases; muat turun hanya bahagian yang berubah, kemudian tanya untuk restart.
+
 ## Keluarkan update
 Setiap push ke `main` yang mengubah `docs/` atau `desktop/` akan membina exe baru secara automatik
 (GitHub Actions → Releases). Website dikemas kini oleh GitHub Pages, dan exe yang dah dipasang akan update sendiri.

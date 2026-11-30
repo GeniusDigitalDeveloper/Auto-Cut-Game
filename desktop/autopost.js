@@ -16,7 +16,7 @@ const state = {
   tiktok: false,
   jobs: new Map(),   // id -> { job, token, claimed, resolve, reject, timers }
   log: () => {},
-  expectedExtVersion: '',
+  expectedExtVersion: () => '',
 };
 
 const connected = () => Date.now() - state.lastSeen < 75000;
@@ -64,7 +64,7 @@ async function handle(req, res) {
 
   if (parts[1] === 'ping') {
     return json(res, 200, {
-      app: 'auto-cut-game', extVersion: state.expectedExtVersion,
+      app: 'auto-cut-game', extVersion: state.expectedExtVersion(),
       accountsUrl: MOCK ? `${MOCK}/accounts.json` : 'https://accounts.google.com/ListAccounts?gpsia=1&source=ChromiumBrowser&json=standard',
     });
   }
@@ -116,7 +116,7 @@ async function handle(req, res) {
 let server = null;
 function start({ log, extVersion }) {
   state.log = log || state.log;
-  state.expectedExtVersion = extVersion || '';
+  state.expectedExtVersion = typeof extVersion === 'function' ? extVersion : () => extVersion || '';
   if (server) return;
   server = http.createServer((req, res) => { handle(req, res).catch(() => json(res, 500, { error: 'server' })); });
   server.on('error', (e) => console.error('Bridge autopost:', e.message));
