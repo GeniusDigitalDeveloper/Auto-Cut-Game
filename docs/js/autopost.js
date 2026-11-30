@@ -155,9 +155,12 @@ export function initAutopost() {
     if (t.id === 'apInstall') {
       const r = await D.installExtension();
       const easy = /^[A-Z]:\\AutoCutGame\\/i.test(r.dir);
+      // Folder dipilih dengan klik, jadi papan klip lebih berguna untuk alamat halaman extension.
+      if (easy) { try { await navigator.clipboard.writeText('chrome://extensions'); } catch { /* abaikan */ } }
       $('#apSteps').hidden = false;
       $('#apSteps').innerHTML = `
-        <li>Chrome dah buka halaman <b>chrome://extensions</b>${r.chrome ? '' : ' (kalau tak, buka Chrome dan taip chrome://extensions)'}. Hidupkan <b>Developer mode</b> di kanan atas.</li>
+        <li>Dalam Chrome, klik <b>bar alamat</b> di atas, tekan <b>Ctrl+V</b> (atau taip <b>chrome://extensions</b>) dan <b>Enter</b>. Chrome tak benarkan app buka halaman ini secara terus.</li>
+        <li>Hidupkan <b>Developer mode</b> di kanan atas.</li>
         <li>Tekan <b>Load unpacked</b> di kiri atas.</li>
         ${easy
           ? `<li>Di sebelah kiri tetingkap, klik <b>This PC</b> → <b>Local Disk (${esc(r.dir.slice(0, 2))})</b> → <b>AutoCutGame</b> → klik sekali pada folder <b>chrome-extension</b>.</li>`
