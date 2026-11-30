@@ -39,15 +39,26 @@ jobs:
           VER="$BASE.${{ github.run_number }}"
           npm version "$VER" --no-git-tag-version --allow-same-version
           echo "version=$VER" >> "$GITHUB_OUTPUT"
-      - name: Cipta release
+      # Release dicipta sebagai DRAF dulu, supaya app yang dah dipasang tak nampak
+      # release kosong semasa exe sedang dibina. Diterbitkan hanya selepas semua fail naik.
+      - name: Cipta draf release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           TAG="v${{ steps.ver.outputs.version }}"
-          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" \
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --draft \
             --target "$GITHUB_SHA" --title "Auto Cut Game ${{ steps.ver.outputs.version }}" \
             --notes "Muat turun **Auto-Cut-Game-Setup.exe** dan pasang. App yang dah dipasang akan update sendiri."
       - name: Bina & muat naik exe
         run: npx electron-builder --win nsis --publish always
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Terbitkan release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="v${{ steps.ver.outputs.version }}"
+          for f in Auto-Cut-Game-Setup.exe Auto-Cut-Game-Setup.exe.blockmap latest.yml; do
+            gh release view "$TAG" --json assets -q '.assets[].name' | grep -qx "$f" || { echo "Fail hilang: $f"; exit 1; }
+          done
+          gh release edit "$TAG" --draft=false --latest

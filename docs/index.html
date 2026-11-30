@@ -241,6 +241,17 @@
 
   <!-- ================= SETTINGS ================= -->
   <section class="panel" id="tab-settings">
+    <div class="card" id="updCard" hidden>
+      <div class="card-head"><h2><span data-icon="download" class="accent"></span>Versi &amp; update</h2>
+        <p class="muted">Paparan dan extension dikemas kini sendiri setiap minit. Teras app disemak setiap 10 minit.</p></div>
+      <div class="job-meta" id="updVer"></div>
+      <div class="job-meta" id="updMsg" role="status"></div>
+      <div class="bar" id="updBar" hidden><i style="transform:scaleX(0)"></i></div>
+      <div class="actions">
+        <button class="btn" id="updCheck">Semak update sekarang</button>
+        <button class="btn primary" id="updInstall" hidden>Restart &amp; pasang update</button>
+      </div>
+    </div>
     <div class="card">
       <div class="card-head"><h2><span data-icon="settings" class="accent"></span>Settings</h2></div>
       <div class="form">

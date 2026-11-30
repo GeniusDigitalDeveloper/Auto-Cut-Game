@@ -11,4 +11,8 @@ contextBridge.exposeInMainWorld('acgDesktop', {
   onLog: (cb) => ipcRenderer.on('acg:log', (_e, msg) => cb(msg)),
   onSiteUpdate: (cb) => ipcRenderer.on('acg:siteUpdated', (_e, sha) => cb(sha)),
   version: () => ipcRenderer.invoke('acg:version'),
+  updateStatus: () => ipcRenderer.invoke('acg:updateStatus'),
+  checkUpdate: () => ipcRenderer.invoke('acg:checkUpdate'),
+  installUpdate: () => ipcRenderer.invoke('acg:installUpdate'),
+  onUpdateStatus: (cb) => ipcRenderer.on('acg:updateStatus', (_e, s) => cb(s)),
 });

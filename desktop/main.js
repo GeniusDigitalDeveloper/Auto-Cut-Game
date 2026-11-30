@@ -47,11 +47,28 @@ function createWindow() {
   });
 }
 
+// Status update teras exe dihantar ke paparan (Settings + pil di atas) dan dilog ke fail.
+let updateState = { state: 'idle' };
+function sendUpdate(patch) {
+  updateState = { ...updateState, ...patch, appVersion: app.getVersion() };
+  if (win && !win.isDestroyed()) win.webContents.send('acg:updateStatus', updateState);
+}
 function setupUpdates() {
-  if (!app.isPackaged) return;
+  const logFile = path.join(app.getPath('userData'), 'update.log');
+  const write = (lvl, args) => { try { fs.appendFileSync(logFile, `${new Date().toISOString()} ${lvl} ${args.map(String).join(' ')}\n`); } catch { /* abaikan */ } };
+  autoUpdater.logger = { info: (...a) => write('INFO', a), warn: (...a) => write('WARN', a), error: (...a) => write('ERROR', a), debug: () => {} };
+  ipcMain.handle('acg:updateStatus', () => ({ ...updateState, appVersion: app.getVersion(), web: live && live.active ? live.active.sha : '' }));
+  ipcMain.handle('acg:checkUpdate', () => { check(); live && live.check(); return true; });
+  ipcMain.handle('acg:installUpdate', () => { if (updateState.state === 'ready') autoUpdater.quitAndInstall(); return true; });
+  if (!app.isPackaged) { sendUpdate({ state: 'dev' }); return; }
   autoUpdater.autoDownload = true;
   autoUpdater.autoInstallOnAppQuit = true;
+  autoUpdater.on('checking-for-update', () => sendUpdate({ state: 'checking', error: '' }));
+  autoUpdater.on('update-not-available', () => sendUpdate({ state: 'latest' }));
+  autoUpdater.on('update-available', (info) => sendUpdate({ state: 'downloading', version: info.version, percent: 0 }));
+  autoUpdater.on('download-progress', (p) => sendUpdate({ state: 'downloading', percent: Math.round(p.percent || 0) }));
   autoUpdater.on('update-downloaded', async (info) => {
+    sendUpdate({ state: 'ready', version: info.version, percent: 100 });
     const { response } = await dialog.showMessageBox(win, {
       type: 'info',
       buttons: ['Restart sekarang', 'Nanti'],
@@ -63,12 +80,18 @@ function setupUpdates() {
     });
     if (response === 0) autoUpdater.quitAndInstall();
   });
-  autoUpdater.on('error', (err) => console.error('Auto update:', err?.message || err));
+  autoUpdater.on('error', (err) => sendUpdate({ state: 'error', error: String(err?.message || err).split('\n')[0].slice(0, 200) }));
   // Teras app (jarang berubah): semak setiap 10 minit; muat turun hanya bahagian yang
   // berubah (blockmap). Paparan & logik pula dikemas kini live setiap minit (liveupdate.js).
-  const check = () => autoUpdater.checkForUpdates().catch(() => {});
+  let busy = false;
+  function check() {
+    if (busy || updateState.state === 'downloading' || updateState.state === 'ready') return;
+    busy = true;
+    autoUpdater.checkForUpdates().catch(() => {}).finally(() => { busy = false; });
+  }
   check();
   setInterval(check, 10 * 60 * 1000);
+  setupUpdates.check = check;
 }
 
 /* ---------- autopost (melalui extension Chrome) & fail ---------- */
@@ -133,7 +156,10 @@ app.on('second-instance', () => {
 });
 
 app.whenReady().then(() => {
+  // Mod pembangunan (npm start) guna folder docs/ terus, kecuali ACG_LIVE_URL ditetapkan.
+  const liveOn = app.isPackaged || !!process.env.ACG_LIVE_URL;
   live = liveupdate.create({
+    enabled: liveOn,
     cacheRoot: path.join(app.getPath('userData'), 'site-cache'),
     bundledSite: SITE_DIR,
     extDir: EXT_DIR,

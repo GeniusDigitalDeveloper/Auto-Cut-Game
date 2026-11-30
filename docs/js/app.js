@@ -520,8 +520,38 @@ paintIcons();
 initAutopost();
 fillMaker(); fillSettings();
 $('#calProfile').value = S.active_profile; loadCalProfile();
-$('#pills').innerHTML = `<span class="pill ${HAS_WEBCODECS ? '' : 'bad'}">WebCodecs</span><span class="pill">OCR offline</span><span class="pill">Rakaman diproses di PC</span>`;
+$('#pills').innerHTML = `<button class="pill upd-pill" id="updPill" hidden></button><span class="pill ${HAS_WEBCODECS ? '' : 'bad'}">WebCodecs</span><span class="pill">OCR offline</span><span class="pill">Rakaman diproses di PC</span>`;
 renderJobs();
+
+// Status update teras exe (app Windows).
+const UPD_MSG = {
+  idle: 'Belum semak.', dev: 'Mod pembangunan.', checking: 'Sedang semak update...', latest: 'Dah versi terbaru ✓',
+  downloading: 'Muat turun update', ready: 'Update siap dimuat turun. Tekan "Restart & pasang".', error: 'Gagal semak update',
+};
+function showUpdate(u) {
+  if (!u) return;
+  $('#updCard').hidden = false;
+  $('#updVer').textContent = `App ${u.appVersion || ''}${u.web ? ' · web ' + u.web.slice(0, 7) : ''}${u.version && u.state !== 'latest' ? ' · versi baru ' + u.version : ''}`;
+  $('#updMsg').textContent = (UPD_MSG[u.state] || u.state) + (u.state === 'downloading' ? ` ${u.percent || 0}%` : '') + (u.error ? `: ${u.error}` : '');
+  $('#updBar').hidden = u.state !== 'downloading';
+  $('#updBar i').style.transform = `scaleX(${(u.percent || 0) / 100})`;
+  $('#updInstall').hidden = u.state !== 'ready';
+  const pill = $('#updPill');
+  if (pill) {
+    pill.hidden = !['downloading', 'ready'].includes(u.state);
+    pill.textContent = u.state === 'ready' ? 'Update sedia: restart' : `Update ${u.percent || 0}%`;
+  }
+}
+if (window.acgDesktop?.updateStatus) {
+  window.acgDesktop.updateStatus().then(showUpdate);
+  window.acgDesktop.onUpdateStatus((u) => window.acgDesktop.updateStatus().then(x => showUpdate({ ...x, ...u })));
+  $('#updCheck').addEventListener('click', () => { window.acgDesktop.checkUpdate(); $('#updMsg').textContent = UPD_MSG.checking; });
+  $('#updInstall').addEventListener('click', () => window.acgDesktop.installUpdate());
+  $('#updPill').addEventListener('click', () => {
+    if ($('#updPill').textContent.startsWith('Update sedia')) window.acgDesktop.installUpdate();
+    else document.querySelector('[data-tab=settings]').click();
+  });
+}
 
 // Update live (app Windows): versi baru website dimuat turun di belakang; muat semula
 // sendiri bila tiada video sedang dipotong atau dipost.

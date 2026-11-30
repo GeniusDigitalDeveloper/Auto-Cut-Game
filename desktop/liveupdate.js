@@ -8,10 +8,10 @@ const path = require('path');
 const LIVE = (process.env.ACG_LIVE_URL || 'https://geniusdigitaldeveloper.github.io/Auto-Cut-Game').replace(/\/$/, '');
 const POLL_MS = +process.env.ACG_LIVE_POLL_MS || 60000;
 
-function create({ cacheRoot, bundledSite, extDir, onUpdate }) {
+function create({ enabled = true, cacheRoot, bundledSite, extDir, onUpdate }) {
   const stateFile = path.join(cacheRoot, 'active.json');
   let active = null; // { sha, ext, dir }
-  try {
+  if (enabled) try {
     const saved = JSON.parse(fs.readFileSync(stateFile, 'utf8'));
     if (saved && fs.existsSync(path.join(saved.dir, 'index.html'))) active = saved;
   } catch { /* belum ada cache */ }
@@ -26,7 +26,7 @@ function create({ cacheRoot, bundledSite, extDir, onUpdate }) {
 
   let checking = false;
   async function check() {
-    if (checking) return false;
+    if (!enabled || checking) return false;
     checking = true;
     try {
       const v = JSON.parse((await get(`${LIVE}/version.json?t=${Date.now()}`)).toString('utf8'));
@@ -65,6 +65,7 @@ function create({ cacheRoot, bundledSite, extDir, onUpdate }) {
   }
 
   function startPolling() {
+    if (!enabled) return;
     setTimeout(check, 3000);
     setInterval(check, POLL_MS);
   }

@@ -212,3 +212,7 @@ textarea { background: rgba(4, 8, 24, .7); color: var(--text); border: 1px solid
 .steps { margin: 12px 0 0; padding-left: 20px; color: var(--text); font-size: 14px; display: grid; gap: 6px; }
 .steps[hidden] { display: none; }
 .btn[hidden] { display: none; }
+
+.upd-pill { cursor: pointer; color: var(--accent); font: inherit; font-size: 12px; }
+.upd-pill[hidden] { display: none; }
+.bar[hidden] { display: none; }
