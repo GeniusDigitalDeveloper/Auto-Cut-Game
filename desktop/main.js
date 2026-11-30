@@ -97,17 +97,27 @@ function setupUpdates() {
 /* ---------- autopost (melalui extension Chrome) & fail ---------- */
 const TEMP_DIR = path.join(app.getPath('temp'), 'auto-cut-game');
 const EXT_SRC = app.isPackaged ? path.join(process.resourcesPath, 'extension') : path.join(__dirname, '..', 'extension');
-const EXT_DIR = path.join(app.getPath('userData'), 'chrome-extension');
+// Folder extension di tempat yang mudah dicari dalam dialog "Load unpacked" Chrome:
+// Windows: C:\AutoCutGame\chrome-extension (fallback ke folder data app kalau tak boleh tulis).
+const EXT_DIR = (() => {
+  if (process.platform === 'win32') {
+    const dir = path.join((process.env.SystemDrive || 'C:') + '\\', 'AutoCutGame', 'chrome-extension');
+    try { fs.mkdirSync(dir, { recursive: true }); fs.accessSync(dir, fs.constants.W_OK); return dir; } catch { /* guna fallback */ }
+  }
+  return path.join(app.getPath('userData'), 'chrome-extension');
+})();
 const bundledExtVersion = () => { try { return JSON.parse(fs.readFileSync(path.join(EXT_SRC, 'manifest.json'), 'utf8')).version; } catch { return ''; } };
 const extVersion = () => (live && live.active && live.active.ext) || bundledExtVersion();
 
 // Salin extension ke folder tetap. Chrome muat dari sini; bila app update, extension
 // nampak versi baru melalui /api/ping dan muat semula dirinya sendiri.
 function syncExtension() {
-  if (live && live.active && live.active.ext) return; // versi live dah disalin oleh liveupdate.js
   try {
     fs.mkdirSync(EXT_DIR, { recursive: true });
-    for (const f of fs.readdirSync(EXT_SRC)) fs.copyFileSync(path.join(EXT_SRC, f), path.join(EXT_DIR, f));
+    // Versi live (lebih baru) kalau ada, kalau tidak versi dalam installer.
+    const liveExt = live && live.active && path.join(live.active.dir, 'ext');
+    const src = liveExt && fs.existsSync(liveExt) ? liveExt : EXT_SRC;
+    for (const f of fs.readdirSync(src)) fs.copyFileSync(path.join(src, f), path.join(EXT_DIR, f));
   } catch (e) { console.error('Salin extension:', e.message); }
 }
 
@@ -167,6 +177,7 @@ app.whenReady().then(() => {
       if (win && !win.isDestroyed()) { win.setTitle(winTitle()); win.webContents.send('acg:siteUpdated', v.sha); }
     },
   });
+  syncExtension();
   protocol.handle('app', async (req) => {
     const root = live.siteDir();
     const { pathname } = new URL(req.url);
@@ -181,7 +192,6 @@ app.whenReady().then(() => {
   session.defaultSession.setPermissionRequestHandler((_wc, permission, cb) => {
     cb(['fileSystem', 'screen-wake-lock', 'notifications', 'clipboard-sanitized-write'].includes(permission));
   });
-  syncExtension();
   setupIpc();
   createWindow();
   setupUpdates();

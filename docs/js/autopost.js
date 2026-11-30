@@ -154,8 +154,16 @@ export function initAutopost() {
     if (!t) return;
     if (t.id === 'apInstall') {
       const r = await D.installExtension();
+      const easy = /^[A-Z]:\\AutoCutGame\\/i.test(r.dir);
       $('#apSteps').hidden = false;
-      $('#apExtHint').innerHTML = `Alamat folder extension dah disalin: <code>${esc(r.dir)}</code>` + (r.chrome ? '' : '<br>Chrome tak dijumpai: buka Chrome dan pergi ke chrome://extensions.');
+      $('#apSteps').innerHTML = `
+        <li>Chrome dah buka halaman <b>chrome://extensions</b>${r.chrome ? '' : ' (kalau tak, buka Chrome dan taip chrome://extensions)'}. Hidupkan <b>Developer mode</b> di kanan atas.</li>
+        <li>Tekan <b>Load unpacked</b> di kiri atas.</li>
+        ${easy
+          ? `<li>Di sebelah kiri tetingkap, klik <b>This PC</b> → <b>Local Disk (${esc(r.dir.slice(0, 2))})</b> → <b>AutoCutGame</b> → klik sekali pada folder <b>chrome-extension</b>.</li>`
+          : `<li>Klik bar alamat di <b>kiri atas</b> tetingkap, tekan <b>Ctrl+V</b> dan <b>Enter</b> (alamat dah disalin).</li>`}
+        <li>Tekan <b>Select Folder</b>. Siap. Status di atas jadi <b>Bersambung</b> dalam masa 30 saat.</li>`;
+      $('#apExtHint').innerHTML = `Folder extension: <code>${esc(r.dir)}</code>`;
       return;
     }
     if (t.id === 'apOpenTikTok') { D.openInChrome('https://www.tiktok.com/login'); return; }

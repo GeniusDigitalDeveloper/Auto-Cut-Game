@@ -48,8 +48,8 @@ Nama fail ikut masa sebenar rakaman (diambil dari nama fail OBS), contoh:
 Autopost guna akaun yang **dah login dalam Chrome** ustaz, melalui extension **Auto Cut Game**. Tiada email atau password ditaip dalam app, dan tiada API key.
 
 Pasang sekali:
-1. Dalam app, tab **Autopost** → **Pasang extension**. Chrome terbuka di `chrome://extensions` dan alamat folder extension disalin.
-2. Hidupkan **Developer mode** → **Load unpacked** → tampal alamat folder → **Select Folder**.
+1. Dalam app, tab **Autopost** → **Pasang extension**. Chrome terbuka di `chrome://extensions`. Folder extension ada di `C:\AutoCutGame\chrome-extension`.
+2. Hidupkan **Developer mode** → **Load unpacked** → This PC → Local Disk (C:) → AutoCutGame → pilih folder **chrome-extension** → **Select Folder**.
 3. Status jadi **Bersambung**. Pilih **akaun YouTube** dari senarai (email yang dah login dalam Chrome). TikTok ikut akaun yang login dalam Chrome.
 
 Lepas tu:
