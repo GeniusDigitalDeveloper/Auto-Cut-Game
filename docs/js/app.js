@@ -249,6 +249,7 @@ async function runJob(job) {
     const sink = dir ? new FolderSink(dir) : new MemorySink();
     job.outDir = dir ? `${OUT_DIR.name}/${recName}` : null;
 
+    job.clipData = clips.map(c => ({ killTimes: c.killTimes, label: c.label, game: c.game, start: c.start, end: c.end }));
     const montageMode = o.output_mode !== 'clips' && clips.length > 0;
     if (montageMode) addMontageSource({ job, file, info, profile, clips, recName, dir }, { open: true });
     const cutList = montageMode ? [] : clips;
@@ -294,6 +295,35 @@ async function runJob(job) {
   }
 }
 
+/* ---------- montage untuk rakaman lama (tanpa scan semula) ---------- */
+// Data kill: disimpan sejak versi montage; untuk kerja lama, dianggar dari klip yang dah dipotong.
+function killDataOf(j) {
+  if (j.clipData && j.clipData.length) return j.clipData;
+  const pre = +(j.options?.clip?.pre_seconds ?? 8), post = +(j.options?.clip?.post_seconds ?? 3);
+  return (j.outputs || []).filter(o => o.type === 'short').map(o => {
+    const a = o.start + pre, b = Math.max(a, o.end - post);
+    return { killTimes: b - a > 0.5 ? [a, b] : [a], label: o.label, game: o.game, start: o.start, end: o.end };
+  });
+}
+function remontage(job) {
+  if (!job) return;
+  const inp = Object.assign(document.createElement('input'), { type: 'file', accept: 'video/*,.mkv,.mov,.webm' });
+  inp.addEventListener('change', async () => {
+    const file = inp.files[0];
+    if (!file) return;
+    if (file.name !== job.source && !confirm(`Fail ni (${file.name}) bukan rakaman asal (${job.source}). Teruskan juga?`)) return;
+    try {
+      const info = await probe(file);
+      const profile = S.profiles[job.profile] || S.profiles[S.active_profile];
+      const recName = safeName(file.name.replace(/\.[^.]+$/, ''));
+      const dir = OUT_DIR ? await OUT_DIR.getDirectoryHandle(recName, { create: true }) : null;
+      addMontageSource({ job, file, info, profile, clips: killDataOf(job), recName, dir }, { open: true });
+      renderJobs();
+    } catch (e) { alert('Tak dapat buka rakaman: ' + e.message); }
+  });
+  inp.click();
+}
+
 /* ---------- papar kerja ---------- */
 function jobCard(j, open = false) {
   const active = ACTIVE.includes(j.status);
@@ -322,7 +352,8 @@ function jobCard(j, open = false) {
       ${(j.warnings || []).map(w => `<p class="warn">${esc(w)}</p>`).join('')}
       ${games ? `<div class="games">${games}</div>` : ''}
       <div class="job-btns">
-        ${hasMontageSource(j.id) ? `<button class="btn sm c-pink" data-montage="${j.id}">${icon('film')}Edit montage</button>` : ''}
+        ${hasMontageSource(j.id) ? `<button class="btn sm c-pink" data-montage="${j.id}">${icon('film')}Edit montage</button>`
+          : (!active && killDataOf(j).length ? `<button class="btn sm c-pink" data-remontage="${j.id}">${icon('film')}Buat montage</button>` : '')}
         ${active ? `<button class="btn ghost sm" data-cancel="${j.id}">${icon('x')}Batal</button>` : ''}
         ${memDownloads ? `<button class="btn ghost sm" data-dlall="${j.id}">${icon('download')}Muat turun semua</button>` : ''}
         ${!active ? `<button class="btn ghost sm danger" data-del="${j.id}">${icon('trash')}Buang</button>` : ''}
@@ -346,9 +377,10 @@ function renderJobs() {
 }
 
 document.addEventListener('click', async (e) => {
-  const t = e.target.closest('[data-cancel],[data-del],[data-play],[data-dlall],[data-rmfile],[data-montage]');
+  const t = e.target.closest('[data-cancel],[data-del],[data-play],[data-dlall],[data-rmfile],[data-montage],[data-remontage]');
   if (!t) return;
   if (t.dataset.montage) { openMontage(t.dataset.montage); return; }
+  if (t.dataset.remontage) { remontage(JOBS.find(x => x.id === t.dataset.remontage)); return; }
   if (t.dataset.rmfile) { FILES.splice(+t.dataset.rmfile, 1); renderFiles(); return; }
   if (t.dataset.cancel) {
     const j = JOBS.find(x => x.id === t.dataset.cancel);
