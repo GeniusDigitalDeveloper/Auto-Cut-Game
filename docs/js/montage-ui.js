@@ -223,6 +223,8 @@ export function initMontage() {
     });
   } else {
     $('#mgYt').disabled = true; $('#mgYtBtn').disabled = true;
-    $('#mgYtHint').innerHTML = 'Ambil lagu dari link YouTube hanya dalam <b>app Windows</b>. Di website, pilih fail lagu di bawah.';
+    $('#mgYtHint').innerHTML = D
+      ? 'App ustaz perlu <b>update teras</b> untuk ambil lagu dari YouTube: tab <b>Settings</b> → <b>Semak update sekarang</b> → <b>Restart &amp; pasang</b>. Sementara tu, pilih fail lagu di bawah.'
+      : 'Ambil lagu dari link YouTube hanya dalam <b>app Windows</b>. Di website, pilih fail lagu di bawah.';
   }
 }

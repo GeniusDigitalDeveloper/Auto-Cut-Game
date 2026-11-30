@@ -102,7 +102,9 @@ function syncMusicRow() {
   $('#mkMusicRow').hidden = !montage; $('#mkMusicHint').hidden = !montage;
   if (!window.acgDesktop?.fetchAudio) {
     $('#mkMusic').disabled = true;
-    $('#mkMusicHint').innerHTML = 'Lagu dari link YouTube hanya dalam <b>app Windows</b>. Di website, pilih fail lagu dalam tab Montage.';
+    $('#mkMusicHint').innerHTML = window.acgDesktop
+      ? 'App perlu <b>update teras</b> dulu untuk ambil lagu dari YouTube: tab <b>Settings</b> → <b>Semak update sekarang</b> → <b>Restart &amp; pasang</b>.'
+      : 'Lagu dari link YouTube hanya dalam <b>app Windows</b>. Di website, pilih fail lagu dalam tab Montage.';
   }
 }
 document.addEventListener('change', (e) => { if (e.target.name === 'outMode') syncMusicRow(); });
