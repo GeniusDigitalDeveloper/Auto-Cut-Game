@@ -56,7 +56,14 @@ function log(m) {
 async function runOne(item) {
   busy = true; item.status = 'uploading'; item.error = ''; saveQueue(); render();
   try {
-    const res = await D.upload(item, { show: CFG.showWindow });
+    let authuser = 0;
+    if (item.platform === 'youtube') {
+      const st = await D.status();
+      const acc = (st.accounts || []).find(a => a.email === CFG.ytAccount);
+      if (!acc) throw new Error(CFG.ytAccount ? `Akaun ${CFG.ytAccount} tak login dalam Chrome` : 'Pilih akaun YouTube dalam tab Autopost dulu');
+      authuser = acc.authuser;
+    }
+    const res = await D.upload({ ...item, authuser, show: CFG.showWindow });
     item.status = 'done'; item.url = res?.url || ''; item.posted = Date.now();
     log(`✓ ${PLAT[item.platform]}: ${item.name}`);
   } catch (e) {
@@ -93,13 +100,19 @@ function render() {
 async function refreshStatus() {
   if (!D) return;
   const s = await D.status();
-  for (const p of ['youtube', 'tiktok']) {
-    const el = $(`#apSt-${p}`);
-    el.textContent = s[p] ? 'Dah login' : 'Belum login';
-    el.className = 'pill ' + (s[p] ? '' : 'bad');
-    $(`#apLogin-${p}`).textContent = s[p] ? 'Log keluar' : `Login ${PLAT[p]}`;
-    $(`#apLogin-${p}`).dataset.logged = s[p] ? '1' : '';
-  }
+  const pill = (id, ok, text) => { const el = $(id); el.textContent = text; el.className = 'pill ' + (ok ? '' : 'bad'); };
+  pill('#apSt-ext', s.extension, s.extension ? 'Bersambung' : 'Belum bersambung');
+  $('#apInstall').hidden = s.extension;
+  const sel = $('#apYtAccount');
+  const accs = s.accounts || [];
+  const cur = CFG.ytAccount || '';
+  const opts = accs.map(a => a.email);
+  if (cur && !opts.includes(cur)) opts.unshift(cur);
+  sel.innerHTML = opts.length ? ['<option value="">Pilih akaun...</option>', ...opts.map(e => `<option ${e === cur ? 'selected' : ''} value="${esc(e)}">${esc(e)}${accs.some(a => a.email === e) ? '' : ' (tak login dalam Chrome)'}</option>`)].join('')
+    : '<option value="">Tiada akaun dijumpai</option>';
+  const ytOk = !!cur && accs.some(a => a.email === cur);
+  pill('#apSt-youtube', ytOk, ytOk ? 'Sedia' : (cur ? 'Tak login' : 'Belum pilih'));
+  pill('#apSt-tiktok', s.tiktok, s.tiktok ? 'Dah login' : 'Belum login');
 }
 
 function fillForm() {
@@ -136,20 +149,23 @@ export function initAutopost() {
     if (e.target.closest('.ap-form')) { readForm(); saveCfg(); $('#apSlots').value = CFG.slots; }
   });
   $('#tab-autopost').addEventListener('click', async (e) => {
-    const t = e.target.closest('[data-apnow],[data-apdel],[id^=apLogin-]');
+    const t = e.target.closest('[data-apnow],[data-apdel],#apInstall,#apOpenTikTok');
     if (!t) return;
-    if (t.id?.startsWith('apLogin-')) {
-      const p = t.id.slice(8);
-      t.disabled = true;
-      try { if (t.dataset.logged) { if (confirm(`Log keluar ${PLAT[p]}?`)) await D.logout(p); } else await D.login(p); } finally { t.disabled = false; refreshStatus(); }
+    if (t.id === 'apInstall') {
+      const r = await D.installExtension();
+      $('#apSteps').hidden = false;
+      $('#apExtHint').innerHTML = `Alamat folder extension dah disalin: <code>${esc(r.dir)}</code>` + (r.chrome ? '' : '<br>Chrome tak dijumpai: buka Chrome dan pergi ke chrome://extensions.');
       return;
     }
+    if (t.id === 'apOpenTikTok') { D.openInChrome('https://www.tiktok.com/login'); return; }
     const q = QUEUE.find(x => x.id === (t.dataset.apnow || t.dataset.apdel));
     if (!q) return;
     if (t.dataset.apdel) { QUEUE = QUEUE.filter(x => x !== q); saveQueue(); render(); return; }
     if (busy) return alert('Ada upload lain sedang berjalan. Cuba sekejap lagi.');
     q.status = 'waiting'; q.due = Date.now(); runOne(q);
   });
+  $('#apYtAccount').addEventListener('change', (e) => { CFG.ytAccount = e.target.value; saveCfg(); refreshStatus(); });
+  setInterval(refreshStatus, 10000);
   $('#apQueue').addEventListener('change', (e) => {
     const id = e.target.dataset.edit; const q = QUEUE.find(x => x.id === id);
     if (!q) return;

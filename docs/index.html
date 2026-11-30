@@ -150,16 +150,29 @@
       <div class="card">
         <div class="card-head">
           <h2><span data-icon="send" class="accent"></span>Autopost <small>— YouTube &amp; TikTok, tanpa API key</small></h2>
-          <p class="muted">Login sekali. Selepas klip siap dipotong, app post sendiri ikut jadual melalui halaman upload rasmi.</p>
+          <p class="muted">Pilih akaun yang dah login dalam Chrome. Selepas klip siap dipotong, app post sendiri ikut jadual melalui halaman upload rasmi.</p>
+        </div>
+        <div class="box">
+          <h3>Extension Chrome <span class="pill bad" id="apSt-ext">Belum bersambung</span></h3>
+          <p class="hint" id="apExtHint">Autopost guna akaun YouTube & TikTok yang <b>dah login dalam Chrome</b>. Tiada email atau password ditaip dalam app.</p>
+          <div class="row"><button class="btn" id="apInstall"><span data-icon="download"></span>Pasang extension</button></div>
+          <ol class="steps" id="apSteps" hidden>
+            <li>Chrome dah buka halaman <b>chrome://extensions</b>. Hidupkan <b>Developer mode</b> (kanan atas).</li>
+            <li>Tekan <b>Load unpacked</b>, kemudian tampal (Ctrl+V) alamat folder yang dah disalin, dan tekan <b>Select Folder</b>.</li>
+            <li>Siap. Status di atas akan jadi <b>Bersambung</b> dalam masa 30 saat.</li>
+          </ol>
         </div>
         <div class="grid2">
           <div class="box">
-            <h3>YouTube <span class="pill bad" id="apSt-youtube">Belum login</span></h3>
-            <button class="btn" id="apLogin-youtube">Login YouTube</button>
+            <h3>YouTube <span class="pill bad" id="apSt-youtube">Belum pilih</span></h3>
+            <label class="field">Akaun YouTube (dari Chrome)
+              <select id="apYtAccount" aria-label="Akaun YouTube"><option value="">Tiada akaun dijumpai</option></select></label>
+            <p class="hint">Tiada akaun? Login YouTube dalam Chrome dulu, kemudian tunggu 30 saat.</p>
           </div>
           <div class="box">
             <h3>TikTok <span class="pill bad" id="apSt-tiktok">Belum login</span></h3>
-            <button class="btn" id="apLogin-tiktok">Login TikTok</button>
+            <p class="hint">TikTok guna akaun yang sedang login dalam Chrome.</p>
+            <button class="btn ghost" id="apOpenTikTok">Buka TikTok di Chrome</button>
           </div>
         </div>
 
@@ -190,7 +203,7 @@
                 <option value="30">30 min</option><option value="60">1 jam</option>
               </select>
               <p class="hint">Dalam tempoh ni ustaz boleh ubah tajuk atau buang video dari barisan.</p>
-              <label class="chk"><input type="checkbox" id="apShow"> Tunjuk tetingkap semasa upload (disyorkan pada mula-mula)</label>
+              <label class="chk"><input type="checkbox" id="apShow"> Buka tab upload di depan dalam Chrome (disyorkan pada mula-mula)</label>
             </div>
           </div>
           <div class="box">

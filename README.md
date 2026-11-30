@@ -44,16 +44,19 @@ Buka website dengan **Google Chrome** atau **Microsoft Edge** di PC/laptop.
 Nama fail ikut masa sebenar rakaman (diambil dari nama fail OBS), contoh:
 `2026-11-09 19-40-30 SAVAGE - Game 1.mp4`
 
-## Autopost YouTube & TikTok (app Windows sahaja)
-Tab **Autopost** dalam app .exe:
-1. Tekan **Login YouTube** dan **Login TikTok** sekali sahaja. Sesi disimpan dalam app.
-2. Pilih apa yang dipost: klip short → YouTube Shorts / TikTok, full game → YouTube.
-3. Pilih bila video jadi public: **Ikut jadual** (hari + slot masa), **Terus**, atau **Private sahaja**.
-4. Tetapkan masa semak (0 min hingga 1 jam) sebelum autopilot upload, dan templat tajuk/caption.
-5. Selepas klip siap dipotong, ia masuk **Barisan post** dan dipost sendiri ikut jadual (app perlu terbuka).
+## Autopost YouTube & TikTok (app Windows + Chrome)
+Autopost guna akaun yang **dah login dalam Chrome** ustaz, melalui extension **Auto Cut Game**. Tiada email atau password ditaip dalam app, dan tiada API key.
 
-Tiada API key: app buka halaman upload rasmi YouTube Studio dan TikTok Studio dan isi borang secara automatik.
-Kalau YouTube/TikTok tukar rupa halaman upload, app akan dikemas kini melalui auto update.
+Pasang sekali:
+1. Dalam app, tab **Autopost** → **Pasang extension**. Chrome terbuka di `chrome://extensions` dan alamat folder extension disalin.
+2. Hidupkan **Developer mode** → **Load unpacked** → tampal alamat folder → **Select Folder**.
+3. Status jadi **Bersambung**. Pilih **akaun YouTube** dari senarai (email yang dah login dalam Chrome). TikTok ikut akaun yang login dalam Chrome.
+
+Lepas tu:
+- Pilih apa yang dipost: klip short → YouTube Shorts / TikTok, full game → YouTube.
+- Pilih bila jadi public: **Ikut jadual** (hari + slot masa), **Terus**, atau **Private sahaja**, serta masa semak dan templat tajuk/caption.
+- Klip yang siap dipotong masuk **Barisan post** dan dipost sendiri. App dan Chrome perlu terbuka.
+- Extension update sendiri bila app update.
 
 ## Cara website tahu kill ustaz
 1. **K/D/A** dibaca dengan OCR (Tesseract.js, dalam browser). Bila nombor kill naik, itu kill ustaz. Bila nombor reset ke 0, itu game baru.

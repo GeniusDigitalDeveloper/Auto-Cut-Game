@@ -1,7 +1,8 @@
 // Auto Cut Game — versi desktop (Windows .exe).
 // Membuka website yang sama (folder docs/) dalam tetingkap sendiri, dan
 // mengemas kini diri secara automatik daripada GitHub Releases.
-const { app, BrowserWindow, dialog, ipcMain, net, protocol, session, shell } = require('electron');
+const { app, BrowserWindow, clipboard, dialog, ipcMain, net, protocol, session, shell } = require('electron');
+const { spawn } = require('child_process');
 const fs = require('fs');
 const path = require('path');
 const { pathToFileURL } = require('url');
@@ -65,23 +66,58 @@ function setupUpdates() {
   setInterval(() => autoUpdater.checkForUpdates().catch(() => {}), 3 * 60 * 60 * 1000);
 }
 
-/* ---------- autopost & fail (dipanggil dari website melalui preload) ---------- */
+/* ---------- autopost (melalui extension Chrome) & fail ---------- */
 const TEMP_DIR = path.join(app.getPath('temp'), 'auto-cut-game');
+const EXT_SRC = app.isPackaged ? path.join(process.resourcesPath, 'extension') : path.join(__dirname, '..', 'extension');
+const EXT_DIR = path.join(app.getPath('userData'), 'chrome-extension');
+const extVersion = () => { try { return JSON.parse(fs.readFileSync(path.join(EXT_SRC, 'manifest.json'), 'utf8')).version; } catch { return ''; } };
+
+// Salin extension ke folder tetap. Chrome muat dari sini; bila app update, extension
+// nampak versi baru melalui /api/ping dan muat semula dirinya sendiri.
+function syncExtension() {
+  try {
+    fs.mkdirSync(EXT_DIR, { recursive: true });
+    for (const f of fs.readdirSync(EXT_SRC)) fs.copyFileSync(path.join(EXT_SRC, f), path.join(EXT_DIR, f));
+  } catch (e) { console.error('Salin extension:', e.message); }
+}
+
+function findChrome() {
+  const roots = [process.env['PROGRAMFILES'], process.env['PROGRAMFILES(X86)'], process.env.LOCALAPPDATA].filter(Boolean);
+  for (const r of roots) {
+    const p = path.join(r, 'Google', 'Chrome', 'Application', 'chrome.exe');
+    if (fs.existsSync(p)) return p;
+  }
+  return null;
+}
+
 function setupIpc() {
+  const log = (m) => { if (win && !win.isDestroyed()) win.webContents.send('acg:log', m); };
+  autopost.start({ log, extVersion: extVersion() });
   ipcMain.handle('acg:version', () => app.getVersion());
   ipcMain.handle('acg:status', () => autopost.status());
-  ipcMain.handle('acg:login', (_e, platform) => autopost.login(platform, win));
-  ipcMain.handle('acg:logout', (_e, platform) => autopost.logout(platform));
+  ipcMain.handle('acg:installExtension', () => {
+    syncExtension();
+    clipboard.writeText(EXT_DIR);
+    const chrome = findChrome();
+    if (chrome) spawn(chrome, ['chrome://extensions/'], { detached: true, stdio: 'ignore' }).unref();
+    shell.openPath(EXT_DIR);
+    return { dir: EXT_DIR, chrome: !!chrome };
+  });
+  ipcMain.handle('acg:openInChrome', (_e, url) => {
+    if (!/^https:\/\/(www\.)?(tiktok|youtube)\.com\//.test(url)) return false;
+    const chrome = findChrome();
+    if (chrome) spawn(chrome, [url], { detached: true, stdio: 'ignore' }).unref(); else shell.openExternal(url);
+    return true;
+  });
   ipcMain.handle('acg:saveTemp', async (_e, name, buffer) => {
     await fs.promises.mkdir(TEMP_DIR, { recursive: true });
     const file = path.join(TEMP_DIR, path.basename(String(name)).replace(/[<>:"/\\|?*]/g, '-'));
     await fs.promises.writeFile(file, Buffer.from(buffer));
     return file;
   });
-  ipcMain.handle('acg:upload', async (_e, job, opts = {}) => {
+  ipcMain.handle('acg:upload', async (_e, job) => {
     if (!job || !job.path || !fs.existsSync(job.path)) throw new Error('Fail video tak dijumpai: ' + (job && job.path));
-    const log = (m) => { if (win && !win.isDestroyed()) win.webContents.send('acg:log', m); };
-    return autopost.upload(job, { show: opts.show !== false, log });
+    return autopost.upload(job);
   });
 }
 
@@ -100,6 +136,7 @@ app.whenReady().then(() => {
   session.defaultSession.setPermissionRequestHandler((_wc, permission, cb) => {
     cb(['fileSystem', 'screen-wake-lock', 'notifications', 'clipboard-sanitized-write'].includes(permission));
   });
+  syncExtension();
   setupIpc();
   createWindow();
   setupUpdates();

@@ -30,7 +30,7 @@ document.querySelector('input').addEventListener('change', (e) => {
     R.title = document.querySelector('#title-textarea #textbox').innerText;
     R.description = document.querySelector('#description-textarea #textbox').innerText;
     R.steps = step;
-    await fetch('https://mock.result/', { method: 'POST', body: JSON.stringify(R) });
+    R.authuser = new URLSearchParams(location.search).get('authuser'); await fetch('/result?p=youtube', { method: 'POST', body: JSON.stringify(R) });
     document.querySelector('ytcp-uploads-dialog').remove();
     document.body.insertAdjacentHTML('beforeend', '<ytcp-video-share-dialog>ok</ytcp-video-share-dialog>');
   });

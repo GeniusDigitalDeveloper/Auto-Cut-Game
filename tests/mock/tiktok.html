@@ -12,7 +12,7 @@ document.querySelector('input').addEventListener('change', (e) => {
   setTimeout(() => document.querySelector('[data-e2e=post_video_button]').removeAttribute('disabled'), 1500);
   document.querySelector('[data-e2e=post_video_button]').addEventListener('click', async () => {
     R.caption = document.querySelector('.public-DraftEditor-content').innerText;
-    await fetch('https://mock.result/', { method: 'POST', body: JSON.stringify(R) });
+    await fetch('/result?p=tiktok', { method: 'POST', body: JSON.stringify(R) });
     document.body.insertAdjacentHTML('beforeend', '<p>Your video has been uploaded</p>');
   });
 });
